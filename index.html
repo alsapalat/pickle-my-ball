@@ -281,6 +281,66 @@
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
+  /* coin toss */
+  .coin-stage{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;
+    text-align:center;
+  }
+  .coin-wrap{
+    perspective: 1200px;
+    width: min(60vw, 240px); height: min(60vw, 240px);
+  }
+  .coin{
+    width:100%;height:100%;position:relative;
+    transform-style: preserve-3d;
+    transform: rotateY(0deg);
+  }
+  .coin.idle{ animation: idleHover 2.4s ease-in-out infinite; }
+  @keyframes idleHover{
+    0%,100%{ transform: translateY(0) rotateY(15deg) }
+    50%   { transform: translateY(-10px) rotateY(-15deg) }
+  }
+  .coin.toss-A{ animation: tossA 1.9s cubic-bezier(.2,.7,.3,1) forwards; }
+  .coin.toss-B{ animation: tossB 1.9s cubic-bezier(.2,.7,.3,1) forwards; }
+  @keyframes tossA{
+    0%   { transform: translateY(0)    rotateY(0deg)    rotateX(0deg); }
+    50%  { transform: translateY(-90px) rotateY(900deg)  rotateX(180deg); }
+    100% { transform: translateY(0)    rotateY(1800deg) rotateX(360deg); }
+  }
+  @keyframes tossB{
+    0%   { transform: translateY(0)    rotateY(0deg)    rotateX(0deg); }
+    50%  { transform: translateY(-90px) rotateY(990deg)  rotateX(180deg); }
+    100% { transform: translateY(0)    rotateY(1980deg) rotateX(360deg); }
+  }
+  .coin .face{
+    position:absolute;inset:0;border-radius:50%;
+    display:grid;place-items:center;
+    font-weight:900;font-size: clamp(48px, 14vw, 88px);
+    backface-visibility: hidden;
+    box-shadow: inset -10px -14px 24px rgba(0,0,0,.25), 0 18px 40px rgba(0,0,0,.35);
+    border: 6px solid rgba(255,255,255,.35);
+  }
+  .coin .face.A{
+    background: radial-gradient(circle at 30% 30%, #fde68a, #f59e0b 60%, #b45309);
+    color: var(--teamA-ink);
+  }
+  .coin .face.B{
+    background: radial-gradient(circle at 30% 30%, #a5f3fc, #06b6d4 60%, #0e7490);
+    color: var(--teamB-ink);
+    transform: rotateY(180deg);
+  }
+  .coin .face .label{
+    position:absolute;bottom:14%;font-size: clamp(11px, 3vw, 14px);
+    letter-spacing:2px;font-weight:800;opacity:.8;
+  }
+  .toss-result{
+    font-size: clamp(22px, 6vw, 32px); font-weight:900;
+    opacity:0; transform: translateY(6px);
+    transition: opacity .3s ease, transform .3s ease;
+    min-height: 1.4em;
+  }
+  .toss-result.show{ opacity:1; transform:none; }
+
   /* modal */
   .modal{
     position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:60;padding:0;
@@ -440,6 +500,34 @@
     <button class="btn good" id="btn-start-game">Start Game 🎉</button>
   </section>
 
+  <!-- SCREEN: COIN TOSS -->
+  <section class="screen" id="screen-coin">
+    <div class="top">
+      <button class="icon-btn" data-back="target" aria-label="Back">←</button>
+      <div class="pill">Coin Toss</div>
+      <div style="width:42px"></div>
+    </div>
+    <div class="coin-stage">
+      <h2 id="coin-title">Who serves first?</h2>
+      <p class="muted" id="coin-sub" style="margin-top:-10px">Tap the coin to flip it 🪙</p>
+      <div class="coin-wrap">
+        <div class="coin idle" id="coin">
+          <div class="face A">
+            ⭐
+            <div class="label" id="coin-label-A">TEAM A</div>
+          </div>
+          <div class="face B">
+            ⚡
+            <div class="label" id="coin-label-B">TEAM B</div>
+          </div>
+        </div>
+      </div>
+      <div class="toss-result" id="toss-result">&nbsp;</div>
+      <button class="btn primary" id="btn-toss" style="max-width:320px">🪙 Toss the coin</button>
+      <button class="btn good" id="btn-coin-play" style="max-width:320px;display:none">Let's play! 🎉</button>
+    </div>
+  </section>
+
   <!-- SCREEN: GAME -->
   <section class="screen" id="screen-game">
     <div class="top">
@@ -571,6 +659,7 @@
     start:   $("screen-start"),
     players: $("screen-players"),
     target:  $("screen-target"),
+    coin:    $("screen-coin"),
     game:    $("screen-game"),
     win:     $("screen-win"),
   };
@@ -1013,10 +1102,10 @@
     });
   });
 
-  $("btn-start-game").addEventListener("click", () => {
+  function resetForNewGame(servingTeam){
     state.score = { A:0, B:0 };
     state.positions = { A:"p1", B:"p1" };  // a1, b1 start on the right
-    state.serving = "A";
+    state.serving = servingTeam;
     if (state.mode === "doubles" && state.scoring === "sideout") {
       state.serverNum = 2;             // first service convention
       state.firstService = true;
@@ -1029,6 +1118,70 @@
     state.history = [];
     state.winner = null;
     state.startedAt = Date.now();
+  }
+
+  $("btn-start-game").addEventListener("click", () => {
+    enterCoinToss();
+  });
+
+  // ---------- coin toss ----------
+  let tossResult = null;
+  let tossing = false;
+  function enterCoinToss(){
+    tossResult = null; tossing = false;
+    const coin = $("coin");
+    coin.classList.remove("toss-A","toss-B");
+    coin.classList.add("idle");
+    $("coin-label-A").textContent = (teamName("A") || "TEAM A").toUpperCase();
+    $("coin-label-B").textContent = (teamName("B") || "TEAM B").toUpperCase();
+    $("coin-title").textContent = "Who serves first?";
+    $("coin-sub").textContent = "Tap the coin to flip it 🪙";
+    $("toss-result").classList.remove("show");
+    $("toss-result").innerHTML = "&nbsp;";
+    $("btn-toss").style.display = "";
+    $("btn-toss").disabled = false;
+    $("btn-toss").textContent = "🪙 Toss the coin";
+    $("btn-coin-play").style.display = "none";
+    go("coin");
+  }
+  function performToss(){
+    if (tossing) return;
+    if (tossResult) { // re-toss
+      const coin = $("coin");
+      coin.classList.remove("toss-A","toss-B");
+      void coin.offsetWidth;
+    }
+    tossing = true;
+    const coin = $("coin");
+    coin.classList.remove("idle");
+    const winner = Math.random() < 0.5 ? "A" : "B";
+    tossResult = winner;
+    // tiny pre-flip beep
+    beep(440, 0.04, "square", 0.12);
+    setTimeout(() => beep(660, 0.04, "square", 0.10), 80);
+    setTimeout(() => beep(880, 0.05, "square", 0.10), 160);
+    coin.classList.add(winner === "A" ? "toss-A" : "toss-B");
+    $("btn-toss").disabled = true;
+    $("toss-result").classList.remove("show");
+
+    // reveal after animation completes (~1.9s)
+    setTimeout(() => {
+      tossing = false;
+      const name = teamName(winner);
+      const r = $("toss-result");
+      r.innerHTML = `<span style="color:${winner==='A'?'var(--teamA)':'var(--teamB)'}">${name}</span> serves first! 🎯`;
+      r.classList.add("show");
+      sfxWin();
+      hapticPoint();
+      $("btn-toss").style.display = "none";
+      $("btn-coin-play").style.display = "";
+    }, 1950);
+  }
+  $("coin").addEventListener("click", performToss);
+  $("btn-toss").addEventListener("click", performToss);
+  $("btn-coin-play").addEventListener("click", () => {
+    if (!tossResult) return;
+    resetForNewGame(tossResult);
     render();
     go("game");
   });
@@ -1075,19 +1228,9 @@
   $("btn-menu").addEventListener("click", () => $("menu-modal").classList.add("active"));
 
   $("btn-menu-reset").addEventListener("click", () => {
-    if (!confirm("Reset the current game score?")) return;
-    state.score = { A:0, B:0 };
-    state.positions = { A:"p1", B:"p1" };
-    state.serving = "A";
-    if (state.mode === "doubles" && state.scoring === "sideout") {
-      state.serverNum = 2; state.firstService = true; state.inningStartRight = "p2";
-    } else {
-      state.serverNum = 1; state.firstService = false; state.inningStartRight = "p1";
-    }
-    state.history = [];
-    state.winner = null;
+    if (!confirm("Reset the current game score? You'll re-toss for serve.")) return;
     document.querySelectorAll(".modal").forEach(m => m.classList.remove("active"));
-    save(); render();
+    enterCoinToss();
   });
   $("btn-menu-quit").addEventListener("click", () => {
     document.querySelectorAll(".modal").forEach(m => m.classList.remove("active"));
@@ -1096,18 +1239,7 @@
 
   // win actions
   $("btn-rematch").addEventListener("click", () => {
-    const loser = state.winner === "A" ? "B" : "A";
-    state.score = { A:0, B:0 };
-    state.positions = { A:"p1", B:"p1" };
-    state.serving = loser;
-    if (state.mode === "doubles" && state.scoring === "sideout") {
-      state.serverNum = 2; state.firstService = true; state.inningStartRight = "p2";
-    } else {
-      state.serverNum = 1; state.firstService = false; state.inningStartRight = "p1";
-    }
-    state.history = [];
-    state.winner = null;
-    save(); render(); go("game");
+    enterCoinToss();
   });
   $("btn-newteams").addEventListener("click", () => {
     state.score = { A:0, B:0 }; state.history = []; state.winner = null;
