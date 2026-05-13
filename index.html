@@ -1,0 +1,1233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+<meta name="theme-color" content="#0f172a" />
+<title>Pickleball Scoreboard</title>
+<style>
+  :root{
+    --bg:#0f172a;
+    --bg2:#1e293b;
+    --card-bg: rgba(255,255,255,.04);
+    --card-bg2: rgba(255,255,255,.02);
+    --card-border: rgba(255,255,255,.08);
+    --ink:#f8fafc;
+    --muted:#94a3b8;
+    --teamA:#facc15;
+    --teamA-2:#f59e0b;
+    --teamA-ink:#1f1300;
+    --teamB:#22d3ee;
+    --teamB-2:#06b6d4;
+    --teamB-ink:#062a31;
+    --good:#22c55e;
+    --bad:#ef4444;
+    --accent:#a78bfa;
+    --shadow: 0 12px 30px rgba(0,0,0,.35);
+    --radius: 22px;
+  }
+  :root[data-theme="light"]{
+    --bg:#f8fafc;
+    --bg2:#ffffff;
+    --card-bg: #ffffff;
+    --card-bg2: #f1f5f9;
+    --card-border: rgba(15,23,42,.08);
+    --ink:#0f172a;
+    --muted:#475569;
+    --shadow: 0 12px 30px rgba(15,23,42,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1200px 800px at 0% 0%, rgba(250,204,21,.10), transparent 60%),
+      radial-gradient(1200px 800px at 100% 100%, rgba(34,211,238,.10), transparent 60%),
+      linear-gradient(180deg, var(--bg) 0%, var(--bg) 100%);
+    overflow:hidden;
+    -webkit-user-select:none;user-select:none;
+    overscroll-behavior:none;
+  }
+  :root[data-theme="light"] body{
+    background:
+      radial-gradient(1200px 800px at 0% 0%, rgba(245,158,11,.12), transparent 60%),
+      radial-gradient(1200px 800px at 100% 100%, rgba(6,182,212,.12), transparent 60%),
+      linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+  }
+  .app{
+    height:100dvh;
+    display:flex;
+    flex-direction:column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .screen{
+    flex:1;
+    display:none;
+    flex-direction:column;
+    padding:14px;
+    gap:12px;
+    animation: fade .25s ease both;
+    overflow:hidden;
+    min-height:0;
+  }
+  .screen.scroll{overflow-y:auto}
+  .screen.active{display:flex}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  h1{font-size:clamp(28px,7vw,40px);margin:0;letter-spacing:.5px}
+  h2{font-size:clamp(20px,5vw,26px);margin:0 0 6px}
+  p,.muted{color:var(--muted);font-size:15px;line-height:1.4}
+
+  .brand{
+    display:flex;align-items:center;gap:10px;justify-content:center;
+    padding:14px 0 4px;
+  }
+  .ball{
+    width:36px;height:36px;border-radius:50%;
+    background: radial-gradient(circle at 30% 30%, #fde68a, #f59e0b 65%, #b45309);
+    box-shadow: inset -4px -6px 10px rgba(0,0,0,.25), 0 6px 18px rgba(245,158,11,.35);
+    position:relative;
+    animation: bounce 1.6s ease-in-out infinite;
+  }
+  .ball::before, .ball::after{
+    content:"";position:absolute;inset:6px;border-radius:50%;
+    border:2px dashed rgba(255,255,255,.45);
+  }
+  .ball::after{inset:11px;border-color:rgba(255,255,255,.25)}
+  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px) rotate(20deg)}}
+
+  .card{
+    background:linear-gradient(180deg, var(--card-bg), var(--card-bg2));
+    border:1px solid var(--card-border);
+    border-radius:var(--radius);
+    padding:14px;
+    box-shadow: var(--shadow);
+  }
+
+  .btn{
+    appearance:none;border:0;cursor:pointer;
+    padding:18px 18px;border-radius:18px;
+    font-size:20px;font-weight:800;letter-spacing:.3px;
+    color:#0b1224;background:#e2e8f0;
+    box-shadow: 0 8px 20px rgba(0,0,0,.25);
+    transition: transform .08s ease, filter .15s ease;
+    width:100%;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn.primary{background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--card-border)}
+  .btn.danger{background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff}
+  .btn.good{background:linear-gradient(135deg,#22c55e,#15803d);color:#fff}
+  .btn.small{padding:12px 14px;font-size:16px;border-radius:14px}
+
+  .row{display:flex;gap:10px}
+  .row > *{flex:1}
+
+  .mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .mode{
+    aspect-ratio: 1 / 1.05;
+    border-radius:var(--radius);
+    border:1px solid var(--card-border);
+    background: linear-gradient(160deg, rgba(167,139,250,.18), rgba(34,211,238,.10));
+    color:var(--ink);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+    font-weight:900;font-size:22px;text-align:center;cursor:pointer;
+    transition:transform .12s ease;
+  }
+  .mode:active{transform:scale(.97)}
+  .mode .em{font-size:54px;line-height:1}
+  .mode small{font-weight:500;color:var(--muted);font-size:13px}
+
+  .input{
+    width:100%;padding:16px;border-radius:14px;border:1px solid var(--card-border);
+    background:var(--card-bg);color:var(--ink);font-size:18px;font-weight:600;
+    outline:none;
+  }
+  .input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(167,139,250,.18)}
+  .label{font-size:13px;color:var(--muted);margin-bottom:6px;letter-spacing:.4px;text-transform:uppercase}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    padding:12px 16px;border-radius:999px;border:1px solid var(--card-border);
+    background:var(--card-bg);font-weight:700;font-size:16px;cursor:pointer;color:var(--ink);
+  }
+  .chip.active{background:linear-gradient(135deg,#a78bfa,#7c3aed);border-color:transparent;color:#fff}
+
+  /* game screen */
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .top .pill{
+    padding:8px 12px;border-radius:999px;background:var(--card-bg);
+    font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);
+    border:1px solid var(--card-border);
+  }
+  .icon-btn{
+    width:42px;height:42px;border-radius:50%;
+    background:var(--card-bg);color:var(--ink);
+    border:1px solid var(--card-border);font-size:18px;
+    display:grid;place-items:center;cursor:pointer;flex-shrink:0;
+  }
+
+  .scoreboard{
+    flex:1;display:grid;grid-template-rows: auto 1fr auto;gap:10px;min-height:0;
+  }
+  .teams{
+    display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0;
+  }
+  .team{
+    position:relative;
+    border-radius:var(--radius);
+    padding:12px;
+    display:flex;flex-direction:column;justify-content:space-between;
+    overflow:hidden;cursor:pointer;
+    border:3px solid transparent;
+    transition: transform .08s ease, box-shadow .2s ease, border-color .2s ease;
+    min-height:0;
+  }
+  .team:active{transform:scale(.985)}
+  .team.A{background: linear-gradient(160deg, #facc15 0%, #f59e0b 100%); color:var(--teamA-ink)}
+  .team.B{background: linear-gradient(160deg, #22d3ee 0%, #06b6d4 100%); color:var(--teamB-ink)}
+  .team.serving{
+    border-color:#fff;
+    box-shadow: 0 0 0 4px rgba(255,255,255,.2), 0 18px 40px rgba(0,0,0,.35);
+  }
+  .team.serving::after{
+    content:"SERVING";
+    position:absolute;top:10px;right:10px;
+    background:rgba(0,0,0,.4);color:#fff;font-size:11px;letter-spacing:1px;
+    padding:5px 8px;border-radius:999px;font-weight:800;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse{50%{transform:scale(1.05);opacity:.85}}
+  .team .name{font-weight:900;font-size:clamp(16px,4vw,20px);line-height:1.1}
+  .team .sub{font-size:11px;font-weight:700;opacity:.75;margin-top:2px;letter-spacing:.3px}
+  .team .score{
+    font-size:clamp(120px, 36vw, 240px);
+    font-weight:900;line-height:.85;text-align:center;
+    margin:auto 0;
+    text-shadow: 0 6px 0 rgba(0,0,0,.08);
+    font-variant-numeric: tabular-nums;
+  }
+  .team .tap{
+    text-align:center;font-weight:800;font-size:11px;letter-spacing:1px;opacity:.7;
+  }
+  .score.flip{animation: flip .35s ease both}
+  @keyframes flip{
+    0%{transform:scale(1)}
+    40%{transform:scale(1.25) rotate(-3deg)}
+    100%{transform:scale(1)}
+  }
+
+  .controls{
+    display:grid;grid-template-columns: 1fr 1fr 1fr;gap:8px;
+  }
+
+  .guide{
+    background:var(--card-bg);
+    border:1px solid var(--card-border);
+    border-radius:16px;padding:10px 12px;
+    font-size:13px;line-height:1.35;display:flex;align-items:center;gap:10px;
+  }
+  .guide b{color:var(--accent)}
+  .dot{
+    width:10px;height:10px;border-radius:50%;background:var(--accent);
+    animation: pulse 1.4s infinite;flex-shrink:0;
+  }
+
+  /* landscape: tighten vertical UI so giant digits dominate */
+  @media (orientation: landscape) and (max-height: 500px){
+    .screen{padding:8px;gap:6px}
+    .top{padding:0}
+    .guide{padding:6px 10px;font-size:12px}
+    .team{padding:8px}
+    .team .name{font-size:14px}
+    .team .sub{font-size:10px}
+    .team .tap{display:none}
+    .team .score{font-size:min(38vh, 26vw)}
+    .controls .btn{padding:8px;font-size:13px}
+    .brand{padding:4px 0}
+  }
+
+  /* win screen */
+  .win{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;
+    position:relative;
+  }
+  .trophy{font-size:96px;animation: pop .6s ease}
+  @keyframes pop{0%{transform:scale(.3) rotate(-20deg);opacity:0}60%{transform:scale(1.15) rotate(5deg)}100%{transform:scale(1) rotate(0)}}
+  .winner-name{font-size:clamp(28px,7vw,42px);font-weight:900}
+  .final{font-size:60px;font-weight:900;letter-spacing:2px;font-variant-numeric: tabular-nums}
+
+  /* confetti */
+  .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+  .confetti span{
+    position:absolute;top:-10vh;width:10px;height:14px;
+    animation: fall linear forwards;
+    border-radius:2px;
+  }
+  @keyframes fall{
+    to{transform:translateY(120vh) rotate(720deg)}
+  }
+
+  /* swap toast */
+  .toast{
+    position:fixed;left:50%;top:18%;transform:translate(-50%,-20px);
+    background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff;
+    padding:14px 22px;border-radius:999px;font-weight:900;font-size:20px;
+    box-shadow:0 12px 30px rgba(124,58,237,.5);
+    opacity:0;pointer-events:none;z-index:55;letter-spacing:.5px;
+    transition: opacity .25s ease, transform .25s ease;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* modal */
+  .modal{
+    position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:60;padding:0;
+  }
+  .modal.active{display:flex;animation: fade .2s ease both}
+  .modal .panel{
+    background:var(--bg2);border-radius:24px 24px 0 0;padding:18px;max-width:520px;width:100%;
+    border:1px solid var(--card-border);
+    max-height:85vh;overflow-y:auto;
+  }
+  @media (min-width: 520px){
+    .modal{align-items:center;padding:18px}
+    .modal .panel{border-radius:24px}
+  }
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:14px}
+  .kv b{color:var(--accent)}
+
+  /* settings toggle row */
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--card-border)}
+  .toggle-row:last-child{border-bottom:none}
+  .toggle-row label{font-weight:700;font-size:15px}
+  .toggle{
+    appearance:none;width:46px;height:28px;background:var(--card-bg);border:1px solid var(--card-border);
+    border-radius:999px;position:relative;cursor:pointer;transition: background .2s;
+  }
+  .toggle::after{
+    content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;
+    background:var(--muted);transition: transform .2s, background .2s;
+  }
+  .toggle:checked{background:linear-gradient(135deg,#a78bfa,#7c3aed)}
+  .toggle:checked::after{transform:translateX(18px);background:#fff}
+
+  /* history list */
+  .hist-item{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;
+    border-bottom:1px solid var(--card-border);
+  }
+  .hist-item:last-child{border-bottom:none}
+  .hist-item .meta{font-size:12px;color:var(--muted)}
+  .hist-item .res{font-weight:900;font-size:18px;font-variant-numeric:tabular-nums}
+  .hist-empty{color:var(--muted);text-align:center;padding:20px;font-size:14px}
+
+  .footer-help{
+    text-align:center;color:var(--muted);font-size:12px;padding:4px 0 2px;
+  }
+
+  .start-actions{display:flex;gap:8px;margin-top:6px}
+  .start-actions .btn{padding:12px;font-size:14px}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SCREEN: START -->
+  <section class="screen scroll" id="screen-start">
+    <div class="top">
+      <button class="icon-btn" id="btn-history" aria-label="History">📜</button>
+      <div class="brand"><div class="ball"></div><h1>Pickleball</h1></div>
+      <button class="icon-btn" id="btn-settings" aria-label="Settings">⚙️</button>
+    </div>
+    <p style="text-align:center;margin-top:-8px">Pick a game mode to get started 🥒</p>
+
+    <div class="mode-grid" style="margin-top:4px">
+      <button class="mode" data-mode="singles">
+        <div class="em">🧍</div>
+        <div>Singles</div>
+        <small>1 vs 1</small>
+      </button>
+      <button class="mode" data-mode="doubles">
+        <div class="em">👥</div>
+        <div>Doubles</div>
+        <small>2 vs 2</small>
+      </button>
+    </div>
+
+    <div class="card" id="resume-card" style="display:none">
+      <h2>Game in progress</h2>
+      <p id="resume-info" class="muted"></p>
+      <div class="row" style="margin-top:10px">
+        <button class="btn primary" id="btn-resume">Resume</button>
+        <button class="btn ghost" id="btn-discard">Discard</button>
+      </div>
+    </div>
+
+    <div class="footer-help">Tip: add this page to your home screen for full-screen play.</div>
+  </section>
+
+  <!-- SCREEN: PLAYERS -->
+  <section class="screen scroll" id="screen-players">
+    <div class="top">
+      <button class="icon-btn" data-back="start" aria-label="Back">←</button>
+      <div class="pill" id="players-mode-pill">Singles</div>
+      <div style="width:42px"></div>
+    </div>
+    <h2 style="text-align:center">Who's playing?</h2>
+
+    <div class="card">
+      <div class="label" style="color:var(--teamA-2)">⭐ Team A</div>
+      <input class="input" id="a1" placeholder="Player A1" maxlength="18" autocomplete="off" />
+      <input class="input" id="a2" placeholder="Player A2" maxlength="18" autocomplete="off" style="margin-top:8px" />
+    </div>
+    <div class="card">
+      <div class="label" style="color:var(--teamB-2)">⚡ Team B</div>
+      <input class="input" id="b1" placeholder="Player B1" maxlength="18" autocomplete="off" />
+      <input class="input" id="b2" placeholder="Player B2" maxlength="18" autocomplete="off" style="margin-top:8px" />
+    </div>
+
+    <div style="flex:1"></div>
+    <button class="btn primary" id="btn-to-target">Next: Pick Rules →</button>
+  </section>
+
+  <!-- SCREEN: TARGET -->
+  <section class="screen scroll" id="screen-target">
+    <div class="top">
+      <button class="icon-btn" data-back="players" aria-label="Back">←</button>
+      <div class="pill">Rules</div>
+      <div style="width:42px"></div>
+    </div>
+    <h2 style="text-align:center">Game settings</h2>
+
+    <div class="card">
+      <div class="label">Scoring style</div>
+      <div class="chips" id="scoring-chips">
+        <button class="chip active" data-val="sideout">Side-out (traditional)</button>
+        <button class="chip" data-val="rally">Rally (every point scores)</button>
+      </div>
+      <p class="muted" id="scoring-hint" style="margin:8px 0 0;font-size:13px">
+        Only the serving team can score. Most common rec rule.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="label">Play to</div>
+      <div class="chips" id="target-chips">
+        <button class="chip" data-val="7">7</button>
+        <button class="chip active" data-val="11">11</button>
+        <button class="chip" data-val="15">15</button>
+        <button class="chip" data-val="21">21</button>
+      </div>
+      <div style="margin-top:10px">
+        <div class="label">Or custom</div>
+        <input class="input" type="number" inputmode="numeric" min="1" max="99" id="target-custom" placeholder="e.g. 9" />
+      </div>
+      <p class="muted" style="margin:8px 0 0;font-size:13px">Win by 2 always applies.</p>
+    </div>
+
+    <div class="card">
+      <h2>Quick rules</h2>
+      <ul style="margin:0;padding-left:18px;line-height:1.55;color:var(--muted);font-size:14px">
+        <li>Singles: serve from <b style="color:var(--accent)">right</b> when your score is even, <b style="color:var(--accent)">left</b> when odd.</li>
+        <li>Doubles: serving team's partners <b style="color:var(--accent)">swap sides</b> each time they score.</li>
+        <li>Doubles side-out: in side-out scoring, both partners serve before the side-out — except the very first service (only server #2).</li>
+      </ul>
+    </div>
+
+    <div style="flex:1"></div>
+    <button class="btn good" id="btn-start-game">Start Game 🎉</button>
+  </section>
+
+  <!-- SCREEN: GAME -->
+  <section class="screen" id="screen-game">
+    <div class="top">
+      <button class="icon-btn" id="btn-info" aria-label="Info">ⓘ</button>
+      <div class="pill" id="game-pill">Singles · to 11</div>
+      <button class="icon-btn" id="btn-menu" aria-label="Menu">⋯</button>
+    </div>
+
+    <div class="guide">
+      <span class="dot"></span>
+      <div id="guide-text">Get ready…</div>
+    </div>
+
+    <div class="scoreboard">
+      <div class="teams">
+        <div class="team A" id="teamA-card">
+          <div>
+            <div class="name" id="teamA-name">Team A</div>
+            <div class="sub" id="teamA-sub">—</div>
+          </div>
+          <div class="score" id="teamA-score">0</div>
+          <div class="tap">TAP TO ADD POINT</div>
+        </div>
+        <div class="team B" id="teamB-card">
+          <div>
+            <div class="name" id="teamB-name">Team B</div>
+            <div class="sub" id="teamB-sub">—</div>
+          </div>
+          <div class="score" id="teamB-score">0</div>
+          <div class="tap">TAP TO ADD POINT</div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn ghost small" id="btn-undo">↶ Undo</button>
+        <button class="btn ghost small" id="btn-sideout">Side-out</button>
+        <button class="btn ghost small" id="btn-fault">Fault</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN: WIN -->
+  <section class="screen scroll" id="screen-win">
+    <div class="win">
+      <div class="trophy">🏆</div>
+      <div class="muted" style="letter-spacing:2px;font-weight:800">WINNER</div>
+      <div class="winner-name" id="winner-name">Team A</div>
+      <div class="final" id="final-score">11 – 7</div>
+      <div style="height:8px"></div>
+      <button class="btn primary" id="btn-rematch">🔁 New Game (same players)</button>
+      <button class="btn good" id="btn-newteams">👥 New Players</button>
+      <button class="btn danger" id="btn-fullreset">⟲ Full Reset</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- INFO MODAL -->
+<div class="modal" id="info-modal">
+  <div class="panel">
+    <h2>Current state</h2>
+    <div class="kv" id="info-kv"></div>
+    <div style="height:12px"></div>
+    <h2>How to read the call</h2>
+    <p class="muted" style="font-size:13px">
+      In doubles side-out, the call is <b>serving score – receiving score – server #</b> (e.g. "5–3–2").
+      In singles or rally, it's just <b>serving score – receiving score</b>.
+    </p>
+    <button class="btn ghost" data-close-modal>Close</button>
+  </div>
+</div>
+
+<!-- MENU MODAL -->
+<div class="modal" id="menu-modal">
+  <div class="panel">
+    <h2>Menu</h2>
+    <button class="btn ghost" id="btn-menu-reset" style="margin-top:8px">⟲ Reset current game</button>
+    <button class="btn danger" id="btn-menu-quit" style="margin-top:8px">✕ Quit to start</button>
+    <button class="btn primary" data-close-modal style="margin-top:8px">Continue playing</button>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal" id="settings-modal">
+  <div class="panel">
+    <h2>Settings</h2>
+    <div class="toggle-row">
+      <label for="set-sound">🔊 Sound effects</label>
+      <input type="checkbox" class="toggle" id="set-sound" />
+    </div>
+    <div class="toggle-row">
+      <label for="set-haptics">📳 Vibration / haptics</label>
+      <input type="checkbox" class="toggle" id="set-haptics" />
+    </div>
+    <div class="toggle-row">
+      <label for="set-swaphint">🔄 Show "switch sides!" hint</label>
+      <input type="checkbox" class="toggle" id="set-swaphint" />
+    </div>
+    <div class="toggle-row">
+      <label for="set-light">☀️ Light mode</label>
+      <input type="checkbox" class="toggle" id="set-light" />
+    </div>
+    <button class="btn primary" data-close-modal style="margin-top:14px">Done</button>
+  </div>
+</div>
+
+<!-- HISTORY MODAL -->
+<div class="modal" id="history-modal">
+  <div class="panel">
+    <h2>Match history</h2>
+    <div id="history-list"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn danger small" id="btn-clear-history">Clear history</button>
+      <button class="btn primary small" data-close-modal>Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="confetti" id="confetti"></div>
+<div class="toast" id="toast">Switch sides! 🔄</div>
+
+<script>
+(() => {
+  const STORE_KEY = "pb_score_v1";
+  const PREFS_KEY = "pb_prefs_v1";
+  const HIST_KEY  = "pb_history_v1";
+  const $ = (id) => document.getElementById(id);
+  const screens = {
+    start:   $("screen-start"),
+    players: $("screen-players"),
+    target:  $("screen-target"),
+    game:    $("screen-game"),
+    win:     $("screen-win"),
+  };
+
+  // ---------- preferences ----------
+  const defaultPrefs = { sound:true, haptics:true, swapHint:true, theme:"dark" };
+  let prefs = { ...defaultPrefs };
+  function loadPrefs(){
+    try { const raw = localStorage.getItem(PREFS_KEY); if (raw) prefs = { ...defaultPrefs, ...JSON.parse(raw) }; } catch(e){}
+  }
+  function savePrefs(){ try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch(e){} }
+  function applyTheme(){ document.documentElement.setAttribute("data-theme", prefs.theme); }
+
+  // ---------- state ----------
+  let state = null;
+  function initState() {
+    return {
+      mode: "singles",          // "singles" | "doubles"
+      scoring: "sideout",       // "sideout" | "rally"
+      target: 11,
+      players: { a1:"", a2:"", b1:"", b2:"" },
+      score: { A:0, B:0 },
+      // positions: which player slot ("p1" or "p2") is currently on the RIGHT side of each team's court
+      positions: { A:"p1", B:"p1" },
+      serving: "A",             // "A" | "B"
+      serverNum: 2,             // 1|2; in singles it's always 1; in rally it's always 1
+      // inningStartRight: the player slot that was on the right when the current serving team got the serve.
+      // Server identity: serverNum===1 -> inningStartRight; serverNum===2 -> partner of inningStartRight.
+      inningStartRight: "p2",   // initialized so first-service server #2 = "p1" (partner of "p2")
+      firstService: true,       // doubles side-out rule: only server #2 serves on the very first service
+      history: [],
+      winner: null,
+      stage: "start",
+      startedAt: null,
+    };
+  }
+
+  // ---------- persistence ----------
+  function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e){} }
+  function load() {
+    try { const raw = localStorage.getItem(STORE_KEY); return raw ? JSON.parse(raw) : null; } catch(e) { return null; }
+  }
+  function clearStore(){ try { localStorage.removeItem(STORE_KEY); } catch(e){} }
+
+  function loadHistory(){ try { return JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); } catch(e){ return []; } }
+  function saveHistory(h){ try { localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 30))); } catch(e){} }
+  function pushHistoryRecord(){
+    const rec = {
+      mode: state.mode, scoring: state.scoring, target: state.target,
+      players: { ...state.players },
+      score: { ...state.score },
+      winner: state.winner, finishedAt: Date.now(),
+    };
+    const h = loadHistory();
+    h.unshift(rec);
+    saveHistory(h);
+  }
+
+  // ---------- navigation ----------
+  function go(name) {
+    Object.values(screens).forEach(s => s.classList.remove("active"));
+    screens[name].classList.add("active");
+    state.stage = name;
+    save();
+  }
+
+  // ---------- helpers ----------
+  function playerName(team, slot){
+    const p = state.players;
+    if (team === "A") return slot === "p1" ? (p.a1 || "A1") : (p.a2 || "A2");
+    return slot === "p1" ? (p.b1 || "B1") : (p.b2 || "B2");
+  }
+  function teamName(team) {
+    const p = state.players;
+    if (state.mode === "singles") return team === "A" ? (p.a1 || "Team A") : (p.b1 || "Team B");
+    const n1 = team === "A" ? (p.a1 || "A1") : (p.b1 || "B1");
+    const n2 = team === "A" ? (p.a2 || "A2") : (p.b2 || "B2");
+    return `${n1} & ${n2}`;
+  }
+  function partner(slot){ return slot === "p1" ? "p2" : "p1"; }
+
+  // Identify the player slot currently serving
+  function serverSlot(){
+    if (state.mode === "singles") return "p1"; // singular player
+    if (state.scoring === "rally") return state.inningStartRight; // single server model in rally doubles
+    // side-out doubles
+    return state.serverNum === 1 ? state.inningStartRight : partner(state.inningStartRight);
+  }
+
+  function serveSideOf(team, slot){
+    return state.positions[team] === slot ? "right" : "left";
+  }
+
+  function singlesServeSide(){
+    return state.score[state.serving] % 2 === 0 ? "right" : "left";
+  }
+
+  function call(){
+    const sv = state.score[state.serving];
+    const rc = state.score[state.serving === "A" ? "B" : "A"];
+    if (state.mode === "doubles" && state.scoring === "sideout") {
+      return `${sv}–${rc}–${state.serverNum}`;
+    }
+    return `${sv}–${rc}`;
+  }
+
+  // ---------- core ----------
+  function rallyWonBy(team) {
+    if (state.winner) return;
+    pushHistory();
+    if (state.scoring === "rally") {
+      state.score[team] += 1;
+      const wasReceiving = team !== state.serving;
+      // In rally: positions swap for the team that scored if they are the serving team (per pickleball convention).
+      // Receiving-team scoring triggers a side-out (server change) without position swaps for the new serving team.
+      if (!wasReceiving) {
+        // serving team scored → swap their positions
+        state.positions[team] = partner(state.positions[team]);
+      } else {
+        // side-out: serve transfers, but no position swap
+        state.serving = team;
+        state.inningStartRight = state.positions[team];
+        state.serverNum = 1;
+        state.firstService = false;
+      }
+      flashScore(team);
+      sfxPoint(team);
+      hapticPoint();
+      maybeSwapHint(team, !wasReceiving);
+      checkWin();
+    } else {
+      // side-out scoring
+      if (team === state.serving) {
+        state.score[team] += 1;
+        state.positions[team] = partner(state.positions[team]); // serving team swaps sides
+        flashScore(team);
+        sfxPoint(team);
+        hapticPoint();
+        maybeSwapHint(team, true);
+        checkWin();
+      } else {
+        // serve change (no point scored)
+        handleServeChange();
+        sfxSideout();
+        hapticSideout();
+      }
+    }
+    save();
+    render();
+  }
+
+  function handleServeChange(){
+    if (state.mode === "singles") {
+      // Singles: simple side-out
+      state.serving = state.serving === "A" ? "B" : "A";
+      state.serverNum = 1;
+      state.firstService = false;
+      // Singles positions: position swaps only when server scores (we already handle in rallyWonBy via positions for doubles only)
+      // For singles we use score parity for serve side; positions tracker is unused.
+      return;
+    }
+    // doubles side-out
+    if (state.firstService) {
+      // Very first service of the game: skip server #2 → immediate side-out to opponent's server #1
+      state.serving = state.serving === "A" ? "B" : "A";
+      state.inningStartRight = state.positions[state.serving]; // current right of new serving team is server #1
+      state.serverNum = 1;
+      state.firstService = false;
+      return;
+    }
+    if (state.serverNum === 1) {
+      // partner takes over as server #2; positions of serving team don't change on a serve change
+      state.serverNum = 2;
+    } else {
+      // side-out to other team
+      state.serving = state.serving === "A" ? "B" : "A";
+      state.inningStartRight = state.positions[state.serving];
+      state.serverNum = 1;
+    }
+  }
+
+  function checkWin(){
+    const A = state.score.A, B = state.score.B, t = state.target;
+    if (A >= t && A - B >= 2) { state.winner = "A"; goWin(); }
+    else if (B >= t && B - A >= 2) { state.winner = "B"; goWin(); }
+  }
+  function goWin(){
+    pushHistoryRecord();
+    sfxWin();
+    hapticWin();
+    save();
+    renderWin();
+    go("win");
+    confettiBurst();
+  }
+
+  function pushHistory(){
+    state.history.push({
+      score: { ...state.score },
+      positions: { ...state.positions },
+      serving: state.serving,
+      serverNum: state.serverNum,
+      inningStartRight: state.inningStartRight,
+      firstService: state.firstService,
+      winner: state.winner,
+    });
+    if (state.history.length > 50) state.history.shift();
+  }
+  function undo(){
+    const h = state.history.pop();
+    if (!h) return;
+    Object.assign(state, {
+      score: h.score, positions: h.positions, serving: h.serving,
+      serverNum: h.serverNum, inningStartRight: h.inningStartRight,
+      firstService: h.firstService, winner: h.winner,
+    });
+    if (state.stage === "win" && !state.winner) go("game");
+    save();
+    render();
+  }
+
+  // ---------- rendering ----------
+  function render(){
+    const modeLabel = state.mode === "singles" ? "Singles" : "Doubles";
+    const ruleLabel = state.scoring === "rally" ? "Rally" : "Side-out";
+    $("game-pill").textContent = `${modeLabel} · ${ruleLabel} · to ${state.target}`;
+    $("players-mode-pill").textContent = modeLabel;
+
+    $("teamA-name").textContent = teamName("A");
+    $("teamB-name").textContent = teamName("B");
+
+    // Sub line: in doubles, show who is on which side
+    if (state.mode === "doubles") {
+      const aRight = playerName("A", state.positions.A);
+      const aLeft  = playerName("A", partner(state.positions.A));
+      const bRight = playerName("B", state.positions.B);
+      const bLeft  = playerName("B", partner(state.positions.B));
+      $("teamA-sub").textContent = state.serving === "A"
+        ? `${aRight} R · ${aLeft} L · serving`
+        : `${aRight} R · ${aLeft} L · receiving`;
+      $("teamB-sub").textContent = state.serving === "B"
+        ? `${bRight} R · ${bLeft} L · serving`
+        : `${bRight} R · ${bLeft} L · receiving`;
+    } else {
+      $("teamA-sub").textContent = state.serving === "A" ? `Serving · ${singlesServeSide()} side` : "Receiving";
+      $("teamB-sub").textContent = state.serving === "B" ? `Serving · ${singlesServeSide()} side` : "Receiving";
+    }
+
+    $("teamA-score").textContent = state.score.A;
+    $("teamB-score").textContent = state.score.B;
+
+    $("teamA-card").classList.toggle("serving", state.serving === "A");
+    $("teamB-card").classList.toggle("serving", state.serving === "B");
+
+    // guide
+    let guide = "";
+    if (state.mode === "singles") {
+      const side = singlesServeSide();
+      guide = `<b>${teamName(state.serving)}</b> serves from the <b>${side}</b> side. Call it: <b>${call()}</b>.`;
+    } else {
+      const slot = serverSlot();
+      const name = playerName(state.serving, slot);
+      const side = serveSideOf(state.serving, slot);
+      guide = `<b>${name}</b> serves from the <b>${side}</b> side for <b>${teamName(state.serving)}</b>. Call it: <b>${call()}</b>.`;
+      if (state.firstService && state.scoring === "sideout") {
+        guide += ` <span style="color:var(--accent)">First service — only server #2 serves until side-out.</span>`;
+      }
+    }
+    const mp = matchPointInfo();
+    if (mp) guide += ` <span style="color:#facc15">⚡ ${mp}</span>`;
+    $("guide-text").innerHTML = guide;
+  }
+
+  function matchPointInfo(){
+    const t = state.target;
+    const A = state.score.A, B = state.score.B;
+    const leader = A > B ? "A" : B > A ? "B" : null;
+    if (!leader) return null;
+    const lead = Math.abs(A - B);
+    const top = Math.max(A, B);
+    // In side-out, only leader-while-serving has match point next rally
+    if (state.scoring === "sideout") {
+      if (top + 1 >= t && lead + 1 >= 2 && state.serving === leader) {
+        return `Game point for ${teamName(leader)}!`;
+      }
+    } else {
+      // rally: leader has match point any time they could win next rally
+      if (top + 1 >= t && lead + 1 >= 2) {
+        return `Game point for ${teamName(leader)}!`;
+      }
+    }
+    return null;
+  }
+
+  function flashScore(team){
+    const el = team === "A" ? $("teamA-score") : $("teamB-score");
+    el.classList.remove("flip"); void el.offsetWidth; el.classList.add("flip");
+  }
+
+  function renderWin(){
+    const w = state.winner;
+    $("winner-name").textContent = teamName(w);
+    const win = state.score[w];
+    const lose = state.score[w === "A" ? "B" : "A"];
+    $("final-score").textContent = `${win} – ${lose}`;
+  }
+
+  // ---------- swap hint ----------
+  function maybeSwapHint(team, scoringTeamSwitchedSides) {
+    if (!prefs.swapHint) return;
+    if (!scoringTeamSwitchedSides) return;
+    if (state.mode === "doubles") {
+      showToast(`${teamName(team)} — switch sides! 🔄`);
+    } else {
+      showToast(`${playerName(team, "p1")} — switch sides! 🔄`);
+    }
+  }
+  let toastTimer = null;
+  function showToast(msg){
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 1400);
+  }
+
+  // ---------- sound (WebAudio) ----------
+  let audioCtx = null;
+  function ac(){
+    if (!prefs.sound) return null;
+    if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ return null; } }
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(()=>{});
+    return audioCtx;
+  }
+  function beep(freq=600, dur=0.08, type="sine", gain=0.15){
+    const ctx = ac(); if (!ctx) return;
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.value = gain;
+    o.connect(g).connect(ctx.destination);
+    o.start();
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+    o.stop(ctx.currentTime + dur + 0.02);
+  }
+  function sfxPoint(team){
+    if (team === "A") { beep(660, 0.09); setTimeout(()=>beep(990, 0.10), 70); }
+    else              { beep(523, 0.09); setTimeout(()=>beep(784, 0.10), 70); }
+  }
+  function sfxSideout(){ beep(220, 0.10, "square", 0.10); setTimeout(()=>beep(180, 0.12, "square", 0.10), 90); }
+  function sfxWin(){
+    const notes = [523, 659, 784, 1046];
+    notes.forEach((f,i) => setTimeout(()=>beep(f, 0.18, "triangle", 0.2), i*130));
+  }
+
+  // ---------- haptics ----------
+  function hapticPoint(){ if (prefs.haptics && navigator.vibrate) navigator.vibrate(25); }
+  function hapticSideout(){ if (prefs.haptics && navigator.vibrate) navigator.vibrate([20, 40, 20]); }
+  function hapticWin(){ if (prefs.haptics && navigator.vibrate) navigator.vibrate([60, 60, 60, 60, 200]); }
+
+  // ---------- confetti ----------
+  function confettiBurst(){
+    const root = $("confetti");
+    root.innerHTML = "";
+    const colors = ["#facc15","#22d3ee","#a78bfa","#22c55e","#ef4444","#f59e0b","#06b6d4"];
+    for (let i=0;i<80;i++){
+      const s = document.createElement("span");
+      s.style.left = Math.random()*100 + "vw";
+      s.style.background = colors[i % colors.length];
+      s.style.animationDuration = (2 + Math.random()*2) + "s";
+      s.style.animationDelay = (Math.random()*0.6) + "s";
+      s.style.transform = `rotate(${Math.random()*360}deg)`;
+      s.style.opacity = (0.7 + Math.random()*0.3).toFixed(2);
+      root.appendChild(s);
+    }
+    setTimeout(() => { root.innerHTML = ""; }, 4500);
+  }
+
+  // ---------- event wiring ----------
+  document.querySelectorAll("[data-back]").forEach(b => {
+    b.addEventListener("click", () => go(b.dataset.back));
+  });
+  document.querySelectorAll("[data-close-modal]").forEach(b => {
+    b.addEventListener("click", () => document.querySelectorAll(".modal").forEach(m => m.classList.remove("active")));
+  });
+  document.querySelectorAll(".modal").forEach(m => {
+    m.addEventListener("click", (e) => { if (e.target === m) m.classList.remove("active"); });
+  });
+
+  // mode selection
+  document.querySelectorAll(".mode").forEach(b => {
+    b.addEventListener("click", () => {
+      state.mode = b.dataset.mode;
+      const dbl = state.mode === "doubles";
+      $("a2").style.display = dbl ? "block" : "none";
+      $("b2").style.display = dbl ? "block" : "none";
+      $("players-mode-pill").textContent = dbl ? "Doubles" : "Singles";
+      save();
+      go("players");
+    });
+  });
+
+  $("btn-to-target").addEventListener("click", () => {
+    state.players.a1 = $("a1").value.trim();
+    state.players.a2 = $("a2").value.trim();
+    state.players.b1 = $("b1").value.trim();
+    state.players.b2 = $("b2").value.trim();
+    save();
+    go("target");
+  });
+
+  // target chips
+  document.querySelectorAll("#target-chips .chip").forEach(c => {
+    c.addEventListener("click", () => {
+      document.querySelectorAll("#target-chips .chip").forEach(x => x.classList.remove("active"));
+      c.classList.add("active");
+      state.target = parseInt(c.dataset.val, 10);
+      $("target-custom").value = "";
+      save();
+    });
+  });
+  $("target-custom").addEventListener("input", (e) => {
+    const v = parseInt(e.target.value, 10);
+    if (!isNaN(v) && v > 0 && v < 100) {
+      state.target = v;
+      document.querySelectorAll("#target-chips .chip").forEach(x => x.classList.remove("active"));
+      save();
+    }
+  });
+
+  // scoring chips
+  document.querySelectorAll("#scoring-chips .chip").forEach(c => {
+    c.addEventListener("click", () => {
+      document.querySelectorAll("#scoring-chips .chip").forEach(x => x.classList.remove("active"));
+      c.classList.add("active");
+      state.scoring = c.dataset.val;
+      $("scoring-hint").textContent = state.scoring === "rally"
+        ? "Every rally awards a point to whoever wins it. Lose a serve and the opponent gets the point and the serve."
+        : "Only the serving team can score. Most common rec rule.";
+      save();
+    });
+  });
+
+  $("btn-start-game").addEventListener("click", () => {
+    state.score = { A:0, B:0 };
+    state.positions = { A:"p1", B:"p1" };  // a1, b1 start on the right
+    state.serving = "A";
+    if (state.mode === "doubles" && state.scoring === "sideout") {
+      state.serverNum = 2;             // first service convention
+      state.firstService = true;
+      state.inningStartRight = "p2";   // so server #2 = partner("p2") = "p1" = a1 on right
+    } else {
+      state.serverNum = 1;
+      state.firstService = false;
+      state.inningStartRight = "p1";
+    }
+    state.history = [];
+    state.winner = null;
+    state.startedAt = Date.now();
+    render();
+    go("game");
+  });
+
+  $("teamA-card").addEventListener("click", () => rallyWonBy("A"));
+  $("teamB-card").addEventListener("click", () => rallyWonBy("B"));
+
+  $("btn-undo").addEventListener("click", undo);
+  $("btn-sideout").addEventListener("click", () => {
+    if (state.winner) return;
+    const receiver = state.serving === "A" ? "B" : "A";
+    rallyWonBy(receiver);
+  });
+  $("btn-fault").addEventListener("click", () => {
+    if (state.winner) return;
+    const receiver = state.serving === "A" ? "B" : "A";
+    rallyWonBy(receiver);
+  });
+
+  // info modal
+  $("btn-info").addEventListener("click", () => {
+    const kv = $("info-kv");
+    kv.innerHTML = "";
+    const rows = [
+      ["Mode", state.mode === "singles" ? "Singles (1v1)" : "Doubles (2v2)"],
+      ["Scoring", state.scoring === "rally" ? "Rally" : "Side-out"],
+      ["Target", `${state.target} (win by 2)`],
+      ["Score", `${state.score.A} – ${state.score.B}`],
+      ["Serving", teamName(state.serving)],
+      ["Server", state.mode === "doubles" ? playerName(state.serving, serverSlot()) : teamName(state.serving)],
+      ["Side", state.mode === "singles" ? (singlesServeSide() === "right" ? "Right (even)" : "Left (odd)")
+                                       : (serveSideOf(state.serving, serverSlot()) === "right" ? "Right" : "Left")],
+      ["Call", call()],
+    ];
+    if (state.mode === "doubles" && state.scoring === "sideout") rows.push(["Server #", String(state.serverNum)]);
+    rows.forEach(([k,v]) => {
+      const a = document.createElement("b"); a.textContent = k;
+      const b = document.createElement("div"); b.textContent = v;
+      kv.appendChild(a); kv.appendChild(b);
+    });
+    $("info-modal").classList.add("active");
+  });
+
+  $("btn-menu").addEventListener("click", () => $("menu-modal").classList.add("active"));
+
+  $("btn-menu-reset").addEventListener("click", () => {
+    if (!confirm("Reset the current game score?")) return;
+    state.score = { A:0, B:0 };
+    state.positions = { A:"p1", B:"p1" };
+    state.serving = "A";
+    if (state.mode === "doubles" && state.scoring === "sideout") {
+      state.serverNum = 2; state.firstService = true; state.inningStartRight = "p2";
+    } else {
+      state.serverNum = 1; state.firstService = false; state.inningStartRight = "p1";
+    }
+    state.history = [];
+    state.winner = null;
+    document.querySelectorAll(".modal").forEach(m => m.classList.remove("active"));
+    save(); render();
+  });
+  $("btn-menu-quit").addEventListener("click", () => {
+    document.querySelectorAll(".modal").forEach(m => m.classList.remove("active"));
+    go("start"); refreshResume();
+  });
+
+  // win actions
+  $("btn-rematch").addEventListener("click", () => {
+    const loser = state.winner === "A" ? "B" : "A";
+    state.score = { A:0, B:0 };
+    state.positions = { A:"p1", B:"p1" };
+    state.serving = loser;
+    if (state.mode === "doubles" && state.scoring === "sideout") {
+      state.serverNum = 2; state.firstService = true; state.inningStartRight = "p2";
+    } else {
+      state.serverNum = 1; state.firstService = false; state.inningStartRight = "p1";
+    }
+    state.history = [];
+    state.winner = null;
+    save(); render(); go("game");
+  });
+  $("btn-newteams").addEventListener("click", () => {
+    state.score = { A:0, B:0 }; state.history = []; state.winner = null;
+    save(); go("players");
+  });
+  $("btn-fullreset").addEventListener("click", () => {
+    if (!confirm("Wipe the current game and start over? (history is kept)")) return;
+    clearStore();
+    state = initState();
+    boot();
+  });
+
+  // settings
+  $("btn-settings").addEventListener("click", () => {
+    $("set-sound").checked   = prefs.sound;
+    $("set-haptics").checked = prefs.haptics;
+    $("set-swaphint").checked = prefs.swapHint;
+    $("set-light").checked   = prefs.theme === "light";
+    $("settings-modal").classList.add("active");
+  });
+  ["set-sound","set-haptics","set-swaphint","set-light"].forEach(id => {
+    $(id).addEventListener("change", () => {
+      prefs.sound    = $("set-sound").checked;
+      prefs.haptics  = $("set-haptics").checked;
+      prefs.swapHint = $("set-swaphint").checked;
+      prefs.theme    = $("set-light").checked ? "light" : "dark";
+      applyTheme(); savePrefs();
+    });
+  });
+
+  // history
+  $("btn-history").addEventListener("click", () => {
+    renderHistory();
+    $("history-modal").classList.add("active");
+  });
+  $("btn-clear-history").addEventListener("click", () => {
+    if (!confirm("Clear all match history?")) return;
+    saveHistory([]); renderHistory();
+  });
+  function renderHistory(){
+    const list = $("history-list");
+    list.innerHTML = "";
+    const hist = loadHistory();
+    if (hist.length === 0) {
+      list.innerHTML = `<div class="hist-empty">No games yet — finish one to see it here.</div>`;
+      return;
+    }
+    hist.forEach(rec => {
+      const wTeam = rec.winner;
+      const lTeam = wTeam === "A" ? "B" : "A";
+      const tmpState = state; state = { mode: rec.mode, players: rec.players };
+      const wName = teamName(wTeam), lName = teamName(lTeam);
+      state = tmpState;
+      const date = new Date(rec.finishedAt);
+      const dStr = date.toLocaleDateString(undefined, {month:"short", day:"numeric"}) + " · " +
+                   date.toLocaleTimeString(undefined, {hour:"numeric", minute:"2-digit"});
+      const row = document.createElement("div");
+      row.className = "hist-item";
+      row.innerHTML = `
+        <div>
+          <div style="font-weight:800">${wName} <span style="color:var(--muted);font-weight:500">def.</span> ${lName}</div>
+          <div class="meta">${rec.mode} · ${rec.scoring} · to ${rec.target} · ${dStr}</div>
+        </div>
+        <div class="res">${rec.score[wTeam]}–${rec.score[lTeam]}</div>
+      `;
+      list.appendChild(row);
+    });
+  }
+
+  // resume
+  function refreshResume(){
+    const saved = load();
+    if (saved && saved.stage === "game" && !saved.winner) {
+      $("resume-card").style.display = "block";
+      const m = saved.mode === "singles" ? "Singles" : "Doubles";
+      const r = saved.scoring === "rally" ? "Rally" : "Side-out";
+      $("resume-info").textContent = `${m} · ${r} · ${saved.score.A} – ${saved.score.B} · to ${saved.target}`;
+    } else {
+      $("resume-card").style.display = "none";
+    }
+  }
+  $("btn-resume").addEventListener("click", () => {
+    const saved = load(); if (!saved) return;
+    state = saved;
+    const dbl = state.mode === "doubles";
+    $("a2").style.display = dbl ? "block" : "none";
+    $("b2").style.display = dbl ? "block" : "none";
+    Object.entries(state.players).forEach(([k,v]) => { if ($(k)) $(k).value = v || ""; });
+    render(); go("game");
+  });
+  $("btn-discard").addEventListener("click", () => {
+    clearStore(); state = initState(); refreshResume();
+  });
+
+  // ---------- boot ----------
+  function boot() {
+    loadPrefs(); applyTheme();
+    const saved = load();
+    if (saved) {
+      state = saved;
+      const dbl = state.mode === "doubles";
+      $("a2").style.display = dbl ? "block" : "none";
+      $("b2").style.display = dbl ? "block" : "none";
+      Object.entries(state.players).forEach(([k,v]) => { if ($(k)) $(k).value = v || ""; });
+      document.querySelectorAll("#target-chips .chip").forEach(x =>
+        x.classList.toggle("active", parseInt(x.dataset.val,10) === state.target));
+      document.querySelectorAll("#scoring-chips .chip").forEach(x =>
+        x.classList.toggle("active", x.dataset.val === state.scoring));
+      render();
+      if (state.stage === "game" && !state.winner) { go("start"); refreshResume(); }
+      else if (state.stage === "win" && state.winner) { renderWin(); go("win"); }
+      else { go("start"); refreshResume(); }
+    } else {
+      state = initState();
+      go("start");
+    }
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
