@@ -251,10 +251,40 @@
 
   /* win screen */
   .win{
-    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;
     position:relative;
   }
-  .trophy{font-size:96px;animation: pop .6s ease}
+  .trophy{font-size:84px;animation: pop .6s ease}
+  .match-tally{
+    background: var(--card-bg); border:1px solid var(--card-border);
+    border-radius: 999px; padding: 8px 16px; font-weight:800;
+    font-size: 14px; letter-spacing:.5px;
+  }
+  .match-tally b{font-variant-numeric: tabular-nums; color: var(--accent)}
+  .section-label{
+    color: var(--muted); font-size: 12px; font-weight:700;
+    letter-spacing: 1.5px; margin: 6px 0 -4px;
+  }
+  .win .row{width:100%;max-width:420px}
+  .win .btn{max-width:420px}
+
+  /* tabs */
+  .tabs{display:flex;gap:4px;background:var(--card-bg);padding:4px;border-radius:14px;border:1px solid var(--card-border);margin-bottom:12px}
+  .tab{flex:1;padding:10px;border:0;background:transparent;color:var(--muted);font-weight:800;border-radius:10px;cursor:pointer;font-size:14px}
+  .tab.active{background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff}
+  .tab-panel{display:none}
+  .tab-panel.active{display:block}
+
+  .rank{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;
+    border-bottom:1px solid var(--card-border);
+  }
+  .rank:last-child{border-bottom:none}
+  .rank .pos{font-size:18px;font-weight:900;width:30px;text-align:center;color:var(--accent)}
+  .rank .pname{font-weight:800;font-size:15px}
+  .rank .pmeta{font-size:12px;color:var(--muted)}
+  .rank .pwl{font-weight:900;font-variant-numeric:tabular-nums}
+  .rank .pwl small{font-weight:600;color:var(--muted);font-size:11px;margin-left:6px}
   @keyframes pop{0%{transform:scale(.3) rotate(-20deg);opacity:0}60%{transform:scale(1.15) rotate(5deg)}100%{transform:scale(1) rotate(0)}}
   .winner-name{font-size:clamp(28px,7vw,42px);font-weight:900}
   .final{font-size:60px;font-weight:900;letter-spacing:2px;font-variant-numeric: tabular-nums}
@@ -576,10 +606,18 @@
       <div class="muted" style="letter-spacing:2px;font-weight:800">WINNER</div>
       <div class="winner-name" id="winner-name">Team A</div>
       <div class="final" id="final-score">11 – 7</div>
-      <div style="height:8px"></div>
-      <button class="btn primary" id="btn-rematch">🔁 New Game (same players)</button>
-      <button class="btn good" id="btn-newteams">👥 New Players</button>
-      <button class="btn danger" id="btn-fullreset">⟲ Full Reset</button>
+      <div class="match-tally" id="match-tally" style="display:none">Match: <b id="match-tally-text">A 1 – 0 B</b></div>
+
+      <div class="section-label">CONTINUE MATCH — WHO SERVES NEXT?</div>
+      <div class="row">
+        <button class="btn primary" id="btn-cont-loser">😅 Loser serves</button>
+        <button class="btn primary" id="btn-cont-winner">🥇 Winner serves</button>
+      </div>
+
+      <button class="btn ghost" id="btn-share-result" style="margin-top:6px">📤 Share result</button>
+      <button class="btn good" id="btn-new-match">🔁 New match (same players)</button>
+      <button class="btn ghost" id="btn-newteams">👥 New players</button>
+      <button class="btn danger" id="btn-fullreset">⟲ Full reset</button>
     </div>
   </section>
 
@@ -634,15 +672,33 @@
   </div>
 </div>
 
-<!-- HISTORY MODAL -->
+<!-- HISTORY / STATS MODAL -->
 <div class="modal" id="history-modal">
   <div class="panel">
-    <h2>Match history</h2>
-    <div id="history-list"></div>
-    <div class="row" style="margin-top:12px">
-      <button class="btn danger small" id="btn-clear-history">Clear history</button>
-      <button class="btn primary small" data-close-modal>Close</button>
+    <div class="tabs">
+      <button class="tab active" data-tab="stats">📊 Stats</button>
+      <button class="tab" data-tab="games">📜 Games</button>
     </div>
+
+    <div class="tab-panel active" id="tab-stats">
+      <h2 style="margin-top:0">Player leaderboard</h2>
+      <div id="stats-list"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost small" id="btn-share-stats">📤 Share</button>
+        <button class="btn danger small" id="btn-clear-stats">Clear stats</button>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="tab-games">
+      <h2 style="margin-top:0">Match history</h2>
+      <div id="history-list"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost small" id="btn-share-history">📤 Share</button>
+        <button class="btn danger small" id="btn-clear-history">Clear history</button>
+      </div>
+    </div>
+
+    <button class="btn primary" data-close-modal style="margin-top:12px">Close</button>
   </div>
 </div>
 
@@ -654,6 +710,8 @@
   const STORE_KEY = "pb_score_v1";
   const PREFS_KEY = "pb_prefs_v1";
   const HIST_KEY  = "pb_history_v1";
+  const STATS_KEY = "pb_player_stats_v1";
+  const SHARE_URL = "https://alsapalat.github.io/pickle-my-ball/";
   const $ = (id) => document.getElementById(id);
   const screens = {
     start:   $("screen-start"),
@@ -682,6 +740,8 @@
       target: 11,
       players: { a1:"", a2:"", b1:"", b2:"" },
       score: { A:0, B:0 },
+      matchScore: { A:0, B:0 },
+      matchStartedAt: null,
       // positions: which player slot ("p1" or "p2") is currently on the RIGHT side of each team's court
       positions: { A:"p1", B:"p1" },
       serving: "A",             // "A" | "B"
@@ -706,6 +766,29 @@
 
   function loadHistory(){ try { return JSON.parse(localStorage.getItem(HIST_KEY) || "[]"); } catch(e){ return []; } }
   function saveHistory(h){ try { localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 30))); } catch(e){} }
+
+  function loadStats(){ try { return JSON.parse(localStorage.getItem(STATS_KEY) || "{}"); } catch(e){ return {}; } }
+  function saveStats(s){ try { localStorage.setItem(STATS_KEY, JSON.stringify(s)); } catch(e){} }
+  function recordPlayerStats(){
+    const stats = loadStats();
+    const w = state.winner;
+    const l = w === "A" ? "B" : "A";
+    const playersOn = (team) => state.mode === "singles"
+      ? [team === "A" ? state.players.a1 : state.players.b1]
+      : (team === "A" ? [state.players.a1, state.players.a2] : [state.players.b1, state.players.b2]);
+    const bump = (rawName, isWin) => {
+      const name = (rawName || "").trim();
+      if (!name) return; // skip unnamed
+      const key = name.toLowerCase();
+      if (!stats[key]) stats[key] = { name, wins: 0, losses: 0, lastPlayed: 0 };
+      stats[key].name = name; // refresh display casing
+      if (isWin) stats[key].wins++; else stats[key].losses++;
+      stats[key].lastPlayed = Date.now();
+    };
+    playersOn(w).forEach(p => bump(p, true));
+    playersOn(l).forEach(p => bump(p, false));
+    saveStats(stats);
+  }
   function pushHistoryRecord(){
     const rec = {
       mode: state.mode, scoring: state.scoring, target: state.target,
@@ -847,6 +930,8 @@
     else if (B >= t && B - A >= 2) { state.winner = "B"; goWin(); }
   }
   function goWin(){
+    state.matchScore[state.winner] += 1;
+    recordPlayerStats();
     pushHistoryRecord();
     sfxWin();
     hapticWin();
@@ -885,7 +970,9 @@
   function render(){
     const modeLabel = state.mode === "singles" ? "Singles" : "Doubles";
     const ruleLabel = state.scoring === "rally" ? "Rally" : "Side-out";
-    $("game-pill").textContent = `${modeLabel} · ${ruleLabel} · to ${state.target}`;
+    const ms = state.matchScore || { A:0, B:0 };
+    const matchPart = (ms.A + ms.B > 0) ? ` · match ${ms.A}–${ms.B}` : "";
+    $("game-pill").textContent = `${modeLabel} · ${ruleLabel} · to ${state.target}${matchPart}`;
     $("players-mode-pill").textContent = modeLabel;
 
     $("teamA-name").textContent = teamName("A");
@@ -961,10 +1048,18 @@
 
   function renderWin(){
     const w = state.winner;
+    const l = w === "A" ? "B" : "A";
     $("winner-name").textContent = teamName(w);
     const win = state.score[w];
-    const lose = state.score[w === "A" ? "B" : "A"];
+    const lose = state.score[l];
     $("final-score").textContent = `${win} – ${lose}`;
+    const ms = state.matchScore || { A:0, B:0 };
+    if (ms.A + ms.B > 0) {
+      $("match-tally").style.display = "";
+      $("match-tally-text").textContent = `${teamName("A")} ${ms.A} – ${ms.B} ${teamName("B")}`;
+    } else {
+      $("match-tally").style.display = "none";
+    }
   }
 
   // ---------- swap hint ----------
@@ -1238,19 +1333,36 @@
   });
 
   // win actions
-  $("btn-rematch").addEventListener("click", () => {
+  $("btn-cont-loser").addEventListener("click", () => {
+    const loser = state.winner === "A" ? "B" : "A";
+    resetForNewGame(loser);
+    save(); render(); go("game");
+  });
+  $("btn-cont-winner").addEventListener("click", () => {
+    resetForNewGame(state.winner);
+    save(); render(); go("game");
+  });
+  $("btn-new-match").addEventListener("click", () => {
+    state.matchScore = { A:0, B:0 };
+    state.matchStartedAt = null;
+    state.score = { A:0, B:0 };
+    state.history = []; state.winner = null;
+    save();
     enterCoinToss();
   });
   $("btn-newteams").addEventListener("click", () => {
-    state.score = { A:0, B:0 }; state.history = []; state.winner = null;
+    state.matchScore = { A:0, B:0 };
+    state.score = { A:0, B:0 };
+    state.history = []; state.winner = null;
     save(); go("players");
   });
   $("btn-fullreset").addEventListener("click", () => {
-    if (!confirm("Wipe the current game and start over? (history is kept)")) return;
+    if (!confirm("Wipe the current game and match and start over? (history & stats are kept)")) return;
     clearStore();
     state = initState();
     boot();
   });
+  $("btn-share-result").addEventListener("click", shareResult);
 
   // settings
   $("btn-settings").addEventListener("click", () => {
@@ -1270,15 +1382,31 @@
     });
   });
 
-  // history
+  // history / stats modal
   $("btn-history").addEventListener("click", () => {
+    setTab("stats");
+    renderStats();
     renderHistory();
     $("history-modal").classList.add("active");
   });
+  document.querySelectorAll("#history-modal .tab").forEach(t => {
+    t.addEventListener("click", () => setTab(t.dataset.tab));
+  });
+  function setTab(name){
+    document.querySelectorAll("#history-modal .tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+    document.querySelectorAll("#history-modal .tab-panel").forEach(p => p.classList.toggle("active", p.id === `tab-${name}`));
+  }
   $("btn-clear-history").addEventListener("click", () => {
     if (!confirm("Clear all match history?")) return;
     saveHistory([]); renderHistory();
   });
+  $("btn-clear-stats").addEventListener("click", () => {
+    if (!confirm("Clear all player stats?")) return;
+    saveStats({}); renderStats();
+  });
+  $("btn-share-stats").addEventListener("click", shareStats);
+  $("btn-share-history").addEventListener("click", shareHistory);
+
   function renderHistory(){
     const list = $("history-list");
     list.innerHTML = "";
@@ -1290,9 +1418,8 @@
     hist.forEach(rec => {
       const wTeam = rec.winner;
       const lTeam = wTeam === "A" ? "B" : "A";
-      const tmpState = state; state = { mode: rec.mode, players: rec.players };
-      const wName = teamName(wTeam), lName = teamName(lTeam);
-      state = tmpState;
+      const wName = teamNameFromRecord(rec, wTeam);
+      const lName = teamNameFromRecord(rec, lTeam);
       const date = new Date(rec.finishedAt);
       const dStr = date.toLocaleDateString(undefined, {month:"short", day:"numeric"}) + " · " +
                    date.toLocaleTimeString(undefined, {hour:"numeric", minute:"2-digit"});
@@ -1300,13 +1427,100 @@
       row.className = "hist-item";
       row.innerHTML = `
         <div>
-          <div style="font-weight:800">${wName} <span style="color:var(--muted);font-weight:500">def.</span> ${lName}</div>
+          <div style="font-weight:800">${escapeHtml(wName)} <span style="color:var(--muted);font-weight:500">def.</span> ${escapeHtml(lName)}</div>
           <div class="meta">${rec.mode} · ${rec.scoring} · to ${rec.target} · ${dStr}</div>
         </div>
         <div class="res">${rec.score[wTeam]}–${rec.score[lTeam]}</div>
       `;
       list.appendChild(row);
     });
+  }
+
+  function teamNameFromRecord(rec, team){
+    const p = rec.players || {};
+    if (rec.mode === "singles") return (team === "A" ? p.a1 : p.b1) || `Team ${team}`;
+    const n1 = team === "A" ? (p.a1 || "A1") : (p.b1 || "B1");
+    const n2 = team === "A" ? (p.a2 || "A2") : (p.b2 || "B2");
+    return `${n1} & ${n2}`;
+  }
+
+  function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+
+  function renderStats(){
+    const list = $("stats-list");
+    list.innerHTML = "";
+    const stats = loadStats();
+    const arr = Object.values(stats).filter(s => (s.wins + s.losses) > 0);
+    if (arr.length === 0) {
+      list.innerHTML = `<div class="hist-empty">No player stats yet — finish a game with named players to start tracking.</div>`;
+      return;
+    }
+    arr.sort((a,b) => (b.wins - a.wins) || (b.wins/(b.wins+b.losses) - a.wins/(a.wins+a.losses)) || a.name.localeCompare(b.name));
+    arr.forEach((s, i) => {
+      const games = s.wins + s.losses;
+      const pct = games ? Math.round(100 * s.wins / games) : 0;
+      const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : (i+1);
+      const row = document.createElement("div");
+      row.className = "rank";
+      row.innerHTML = `
+        <div class="pos">${medal}</div>
+        <div style="flex:1;min-width:0">
+          <div class="pname">${escapeHtml(s.name)}</div>
+          <div class="pmeta">${games} game${games===1?"":"s"} · ${pct}% win rate</div>
+        </div>
+        <div class="pwl">${s.wins}<small>W</small> ${s.losses}<small>L</small></div>
+      `;
+      list.appendChild(row);
+    });
+  }
+
+  // ---------- sharing ----------
+  async function share(text){
+    if (navigator.share) {
+      try { await navigator.share({ title: "🥒 Pickle My Ball", text }); return; }
+      catch(e){ /* user cancelled — fall through */ if (e && e.name === "AbortError") return; }
+    }
+    try { await navigator.clipboard.writeText(text); showToast("Copied to clipboard! 📋"); }
+    catch(e){ window.prompt("Copy this:", text); }
+  }
+  function shareResult(){
+    const w = state.winner; if (!w) return;
+    const l = w === "A" ? "B" : "A";
+    const ms = state.matchScore || { A:0, B:0 };
+    const lines = [
+      `🥒 ${teamName(w)} beat ${teamName(l)} ${state.score[w]}–${state.score[l]} in pickleball! 🏆`,
+    ];
+    if (ms.A + ms.B > 1) lines.push(`Match: ${teamName("A")} ${ms.A} – ${ms.B} ${teamName("B")}`);
+    lines.push(`Play: ${SHARE_URL}`);
+    share(lines.join("\n"));
+  }
+  function shareStats(){
+    const stats = loadStats();
+    const arr = Object.values(stats).filter(s => (s.wins + s.losses) > 0)
+      .sort((a,b) => (b.wins - a.wins) || (b.wins/(b.wins+b.losses) - a.wins/(a.wins+a.losses)));
+    if (arr.length === 0) { showToast("No stats yet 🤷"); return; }
+    const top = arr.slice(0, 8);
+    const total = arr.reduce((s,p) => s + p.wins + p.losses, 0) / 2; // each game logs 2-4 player rows; rough
+    const lines = ["🥒 Pickleball Leaderboard"];
+    top.forEach((s, i) => {
+      const games = s.wins + s.losses;
+      const pct = Math.round(100 * s.wins / games);
+      const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i+1}.`;
+      lines.push(`${medal} ${s.name} — ${s.wins}W ${s.losses}L (${pct}%)`);
+    });
+    lines.push(`Play: ${SHARE_URL}`);
+    share(lines.join("\n"));
+  }
+  function shareHistory(){
+    const hist = loadHistory();
+    if (hist.length === 0) { showToast("No games yet 🤷"); return; }
+    const lines = ["🥒 Recent pickleball games"];
+    hist.slice(0, 8).forEach(rec => {
+      const w = rec.winner, l = w === "A" ? "B" : "A";
+      lines.push(`• ${teamNameFromRecord(rec, w)} def. ${teamNameFromRecord(rec, l)} ${rec.score[w]}–${rec.score[l]}`);
+    });
+    lines.push(`Play: ${SHARE_URL}`);
+    share(lines.join("\n"));
   }
 
   // resume
@@ -1324,6 +1538,7 @@
   $("btn-resume").addEventListener("click", () => {
     const saved = load(); if (!saved) return;
     state = saved;
+    if (!state.matchScore) state.matchScore = { A:0, B:0 };
     const dbl = state.mode === "doubles";
     $("a2").style.display = dbl ? "block" : "none";
     $("b2").style.display = dbl ? "block" : "none";
@@ -1340,6 +1555,7 @@
     const saved = load();
     if (saved) {
       state = saved;
+      if (!state.matchScore) state.matchScore = { A:0, B:0 };
       const dbl = state.mode === "doubles";
       $("a2").style.display = dbl ? "block" : "none";
       $("b2").style.display = dbl ? "block" : "none";
