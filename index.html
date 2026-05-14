@@ -3,58 +3,130 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
-<meta name="theme-color" content="#0f172a" />
+<meta name="theme-color" content="#F8F5EE" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;800;900&family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
 <title>Pickleball Scoreboard</title>
 <style>
+  /* Court palette — pulled from real pickleball courts:
+     navy blue surface, kelly green alt, kitchen orange NVZ, ball yellow accent,
+     painted-line cream chrome, net charcoal text. */
   :root{
-    --bg:#0f172a;
-    --bg2:#1e293b;
-    --card-bg: rgba(255,255,255,.04);
-    --card-bg2: rgba(255,255,255,.02);
-    --card-border: rgba(255,255,255,.08);
-    --ink:#f8fafc;
-    --muted:#94a3b8;
-    --teamA:#facc15;
-    --teamA-2:#f59e0b;
-    --teamA-ink:#1f1300;
-    --teamB:#22d3ee;
-    --teamB-2:#06b6d4;
-    --teamB-ink:#062a31;
-    --good:#22c55e;
-    --bad:#ef4444;
-    --accent:#a78bfa;
-    --shadow: 0 12px 30px rgba(0,0,0,.35);
-    --radius: 22px;
+    /* Court tokens */
+    --court-blue: #1B4F8C;
+    --court-blue-deep: #143E70;
+    --court-green: #2E7D5B;
+    --court-green-deep: #1F5A41;
+    --kitchen: #E26B2C;
+    --kitchen-deep: #B8521B;
+    --ball: #F4D03F;
+    --ball-deep: #C9A82A;
+    --line: #F8F5EE;
+    --line-2: #EFEAE0;
+    --paper: #FAFAF7;
+    --net: #1A1A1A;
+    --net-2: #0F0F0E;
+
+    /* Semantic */
+    --bg: var(--paper);
+    --bg2: var(--paper);
+    --ink: var(--net-2);
+    --muted: #5B6471;
+    --card-bg: var(--paper);
+    --card-bg2: var(--line-2);
+    --card-border: rgba(15,40,80,.12);
+    --shadow: 0 1px 0 rgba(15,40,80,.04), 0 8px 24px rgba(15,40,80,.06);
+
+    /* Team mapping — Team A is the court itself, Team B is the alt-court green */
+    --teamA: var(--court-blue);
+    --teamA-2: var(--court-blue-deep);
+    --teamA-ink: var(--line);
+    --teamB: var(--court-green);
+    --teamB-2: var(--court-green-deep);
+    --teamB-ink: var(--line);
+    --good: var(--court-green);
+    --bad: #B83838;
+    --accent: var(--kitchen);
+
+    /* Vary the radius per component family — kills the "rounded-xl everywhere" tell */
+    --r-pill: 999px;
+    --r-card: 14px;
+    --r-input: 6px;
+    --r-tile: 4px;
+
+    /* One signature easing — not the default ease-in-out */
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --ease-soft: cubic-bezier(0.32, 0.72, 0, 1);
+
+    /* Subtle SVG grain — breaks the "flat AI gradient slab" feel on big color fields */
+    --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .055 0'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>");
   }
-  :root[data-theme="light"]{
-    --bg:#f8fafc;
-    --bg2:#ffffff;
-    --card-bg: #ffffff;
-    --card-bg2: #f1f5f9;
-    --card-border: rgba(15,23,42,.08);
-    --ink:#0f172a;
-    --muted:#475569;
-    --shadow: 0 12px 30px rgba(15,23,42,.10);
+
+  /* Outdoor / sun-protected dark variant — charcoal paper, court colors stay vivid */
+  :root[data-theme="dark"]{
+    --paper: #15181D;
+    --line-2: #1E2229;
+    --bg: var(--paper);
+    --bg2: var(--paper);
+    --ink: var(--line);
+    --muted: #A6ADB8;
+    --card-bg: #1E2229;
+    --card-bg2: #1A1D23;
+    --card-border: rgba(248,245,238,.08);
+    --shadow: 0 1px 0 rgba(0,0,0,.4), 0 12px 30px rgba(0,0,0,.35);
   }
+  /* Minimalist SVG icons — single visual language for chrome */
+  .icon{
+    width: 20px; height: 20px;
+    flex: 0 0 auto;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vertical-align: middle;
+    pointer-events: none;
+    display: inline-block;
+  }
+  .icon-sm{ width: 16px; height: 16px; }
+  .icon-lg{ width: 28px; height: 28px; }
+  .icon-flip{ transform: scaleX(-1); }
+  /* Icons inside buttons sit aligned with text */
+  .btn{ display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+  .btn .icon{ stroke-width: 2; }
+  .btn.small .icon{ width: 15px; height: 15px; }
+  /* Icon-only round buttons */
+  .icon-btn .icon{ width: 18px; height: 18px; stroke-width: 2; }
+  /* Team identity dots (Players screen labels) */
+  .team-dot{
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    vertical-align: middle;
+    margin-right: 6px;
+    transform: translateY(-1px);
+  }
+  .team-dot.teamA{ background: var(--court-blue); }
+  .team-dot.teamB{ background: var(--court-green); }
+
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
   body{
     margin:0;
-    font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    color:var(--ink);
-    background:
-      radial-gradient(1200px 800px at 0% 0%, rgba(250,204,21,.10), transparent 60%),
-      radial-gradient(1200px 800px at 100% 100%, rgba(34,211,238,.10), transparent 60%),
-      linear-gradient(180deg, var(--bg) 0%, var(--bg) 100%);
-    overflow:hidden;
-    -webkit-user-select:none;user-select:none;
-    overscroll-behavior:none;
-  }
-  :root[data-theme="light"] body{
-    background:
-      radial-gradient(1200px 800px at 0% 0%, rgba(245,158,11,.12), transparent 60%),
-      radial-gradient(1200px 800px at 100% 100%, rgba(6,182,212,.12), transparent 60%),
-      linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+    /* Inter Tight + slashed-zero + tabular numerals — no Inter-default look */
+    font-family: "Inter Tight", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-feature-settings: "ss01", "cv11", "zero", "tnum";
+    color: var(--ink);
+    background: var(--paper);
+    background-image: var(--grain);
+    background-size: 220px 220px;
+    background-attachment: fixed;
+    overflow: hidden;
+    -webkit-user-select: none; user-select: none;
+    overscroll-behavior: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
   }
   .app{
     height:100dvh;
@@ -68,257 +140,839 @@
     flex-direction:column;
     padding:14px;
     gap:12px;
-    animation: fade .25s ease both;
+    animation: enter .28s var(--ease) both;
     overflow:hidden;
     min-height:0;
   }
   .screen.scroll{overflow-y:auto}
   .screen.active{display:flex}
-  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
-  h1{font-size:clamp(28px,7vw,40px);margin:0;letter-spacing:.5px}
-  h2{font-size:clamp(20px,5vw,26px);margin:0 0 6px}
-  p,.muted{color:var(--muted);font-size:15px;line-height:1.4}
+  /* Big Shoulders Display for display type — condensed, broadcast-feeling,
+     designed for the Chicago Design System, not the median Inter look. */
+  h1{
+    font-family: "Big Shoulders Display", "Bebas Neue", Impact, sans-serif;
+    font-weight: 800;
+    font-size: clamp(34px, 8vw, 46px);
+    letter-spacing: 0.02em;
+    margin: 0;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  h2{
+    font-family: "Big Shoulders Display", sans-serif;
+    font-weight: 700;
+    font-size: clamp(22px, 5.5vw, 28px);
+    letter-spacing: 0.02em;
+    margin: 0 0 6px;
+    text-transform: uppercase;
+    text-wrap: balance;
+    hanging-punctuation: first last;
+  }
+  p, .muted{
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
 
   .brand{
-    display:flex;align-items:center;gap:10px;justify-content:center;
-    padding:14px 0 4px;
+    display:flex;align-items:center;gap:12px;justify-content:center;
+    padding:18px 0 4px;
   }
+  /* Pickleball: a real dimpled ball, not a generic radial-gradient orb */
   .ball{
-    width:36px;height:36px;border-radius:50%;
-    background: radial-gradient(circle at 30% 30%, #fde68a, #f59e0b 65%, #b45309);
-    box-shadow: inset -4px -6px 10px rgba(0,0,0,.25), 0 6px 18px rgba(245,158,11,.35);
+    width:38px;height:38px;border-radius:50%;
+    background: radial-gradient(circle at 32% 28%, #fff6c2 0%, var(--ball) 55%, var(--ball-deep) 100%);
+    box-shadow:
+      inset -3px -5px 10px rgba(0,0,0,.18),
+      0 4px 12px rgba(201,168,42,.35);
     position:relative;
-    animation: bounce 1.6s ease-in-out infinite;
+    animation: hover 2.4s var(--ease-soft) infinite;
   }
-  .ball::before, .ball::after{
-    content:"";position:absolute;inset:6px;border-radius:50%;
-    border:2px dashed rgba(255,255,255,.45);
+  .ball::before{
+    content:"";position:absolute;inset:0;border-radius:50%;
+    background-image:
+      radial-gradient(circle at 22% 28%, rgba(0,0,0,.20) 0 1.6px, transparent 2px),
+      radial-gradient(circle at 55% 22%, rgba(0,0,0,.20) 0 1.6px, transparent 2px),
+      radial-gradient(circle at 80% 45%, rgba(0,0,0,.20) 0 1.6px, transparent 2px),
+      radial-gradient(circle at 38% 55%, rgba(0,0,0,.20) 0 1.6px, transparent 2px),
+      radial-gradient(circle at 68% 68%, rgba(0,0,0,.20) 0 1.6px, transparent 2px),
+      radial-gradient(circle at 25% 78%, rgba(0,0,0,.20) 0 1.6px, transparent 2px),
+      radial-gradient(circle at 52% 82%, rgba(0,0,0,.20) 0 1.6px, transparent 2px);
   }
-  .ball::after{inset:11px;border-color:rgba(255,255,255,.25)}
-  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px) rotate(20deg)}}
+  .ball::after{display:none}
+  @keyframes hover{
+    0%,100%{transform:translateY(0) rotate(-4deg)}
+    50%{transform:translateY(-4px) rotate(4deg)}
+  }
 
   .card{
-    background:linear-gradient(180deg, var(--card-bg), var(--card-bg2));
+    background: var(--card-bg);
     border:1px solid var(--card-border);
-    border-radius:var(--radius);
-    padding:14px;
+    border-radius: var(--r-card);
+    padding:16px;
     box-shadow: var(--shadow);
   }
 
+  /* Buttons: pill shape, single off-court accent — no purple gradients */
   .btn{
     appearance:none;border:0;cursor:pointer;
-    padding:18px 18px;border-radius:18px;
-    font-size:20px;font-weight:800;letter-spacing:.3px;
-    color:#0b1224;background:#e2e8f0;
-    box-shadow: 0 8px 20px rgba(0,0,0,.25);
-    transition: transform .08s ease, filter .15s ease;
+    padding:15px 18px;
+    border-radius: var(--r-pill);
+    font-family: "Inter Tight", sans-serif;
+    font-size:15px;font-weight:700;
+    letter-spacing:.01em;
+    color: var(--ink);
+    background: var(--line-2);
+    border: 1px solid var(--card-border);
+    transition: transform 80ms var(--ease), background-color 150ms ease, color 150ms ease;
     width:100%;
   }
-  .btn:active{transform:scale(.97)}
-  .btn.primary{background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff}
-  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--card-border)}
-  .btn.danger{background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff}
-  .btn.good{background:linear-gradient(135deg,#22c55e,#15803d);color:#fff}
-  .btn.small{padding:12px 14px;font-size:16px;border-radius:14px}
+  .btn:active{transform: translateY(1px) scale(.99)}
+  .btn.primary{
+    background: var(--court-blue); color: var(--line); border-color: transparent;
+  }
+  .btn.primary:active{ background: var(--court-blue-deep); }
+  .btn.ghost{ background: transparent; color: var(--ink); }
+  .btn.danger{
+    background: var(--bad); color: var(--line); border-color: transparent;
+  }
+  .btn.good{
+    background: var(--kitchen); color: var(--line); border-color: transparent;
+  }
+  .btn.good:active{ background: var(--kitchen-deep); }
+  .btn.small{padding:11px 14px;font-size:13px}
 
   .row{display:flex;gap:10px}
   .row > *{flex:1}
 
-  .mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  /* Mode tiles: court-color top stripe — fills available height, stacks per orientation */
+  .mode-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    flex: 1;
+    min-height: 0;
+  }
   .mode{
-    aspect-ratio: 1 / 1.05;
-    border-radius:var(--radius);
-    border:1px solid var(--card-border);
-    background: linear-gradient(160deg, rgba(167,139,250,.18), rgba(34,211,238,.10));
-    color:var(--ink);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
-    font-weight:900;font-size:22px;text-align:center;cursor:pointer;
-    transition:transform .12s ease;
+    /* No fixed aspect — grid track sizing controls height */
+    border-radius: var(--r-tile);
+    border: 1px solid var(--card-border);
+    background: var(--card-bg);
+    color: var(--ink);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    font-family: "Big Shoulders Display", sans-serif;
+    font-weight:800;font-size:24px;text-align:center;cursor:pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    transition: transform 100ms var(--ease), border-color 150ms ease, background-color 150ms ease;
+    position: relative;
+    overflow: hidden;
+    min-height: 0;
   }
-  .mode:active{transform:scale(.97)}
-  .mode .em{font-size:54px;line-height:1}
-  .mode small{font-weight:500;color:var(--muted);font-size:13px}
+  /* Portrait phones: stack vertically, each tile fills half the available height */
+  @media (orientation: portrait) and (max-width: 720px){
+    .mode-grid{
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr 1fr;
+    }
+    .mode{ font-size: 28px; }
+    .mode .em{ width: 84px; height: 84px; }
+  }
+  .mode::before{
+    content:""; position:absolute; left:0; right:0; top:0; height:4px;
+  }
+  .mode:nth-child(1)::before{ background: var(--court-blue); }
+  .mode:nth-child(2)::before{ background: var(--court-green); }
+  .mode:active{transform: translateY(1px) scale(.99)}
+  /* .em was an emoji slot; now an SVG container */
+  .mode .em{
+    width: 56px; height: 56px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .mode .em svg{
+    width: 100%; height: 100%;
+    stroke: var(--court-blue);
+    fill: none;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mode:nth-child(2) .em svg{ stroke: var(--court-green); }
+  .mode small{
+    font-family: "Inter Tight", sans-serif;
+    font-weight:500;color:var(--muted);font-size:12px;
+    text-transform:none;letter-spacing:0;
+  }
 
+  /* Inputs: sharper radius — intentional radius variance per component family */
   .input{
-    width:100%;padding:16px;border-radius:14px;border:1px solid var(--card-border);
-    background:var(--card-bg);color:var(--ink);font-size:18px;font-weight:600;
+    width:100%;padding:14px 14px;
+    border-radius: var(--r-input);
+    border: 1px solid var(--card-border);
+    background: var(--card-bg);
+    color: var(--ink);
+    font-family: "Inter Tight", sans-serif;
+    font-size:16px;font-weight:600;
     outline:none;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
   }
-  .input:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(167,139,250,.18)}
-  .label{font-size:13px;color:var(--muted);margin-bottom:6px;letter-spacing:.4px;text-transform:uppercase}
+  .input:focus{
+    border-color: var(--kitchen);
+    box-shadow: 0 0 0 3px rgba(226,107,44,.18);
+  }
+  .label{
+    font-family: "Big Shoulders Display", sans-serif;
+    font-size:12px;color:var(--muted);
+    margin-bottom:6px;letter-spacing:.08em;
+    text-transform:uppercase;font-weight:700;
+  }
 
-  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  /* Wizard step progress: two dots */
+  .step-progress{
+    display:flex;justify-content:center;gap:8px;
+    margin: -2px 0 2px;
+  }
+  .step-dot{
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--card-border);
+    transition: background-color 200ms var(--ease), transform 200ms var(--ease);
+  }
+  .step-dot.active{ background: var(--kitchen); transform: scale(1.3); }
+
+  /* Wizard step cards — show only the active step */
+  #screen-target[data-step="1"] [data-step-card="2"],
+  #screen-target[data-step="2"] [data-step-card="1"]{
+    display: none;
+  }
+  .step-card{ animation: enter .25s var(--ease) both; }
+
+  /* Quick rules modal list */
+  .rules-list{
+    margin: 0 0 14px;
+    padding-left: 18px;
+    line-height: 1.55;
+    color: var(--ink);
+    font-size: 14px;
+  }
+  .rules-list li{ margin-bottom: 6px; }
+  .rules-list b{ color: var(--court-blue); }
+  :root[data-theme="dark"] .rules-list b{ color: var(--ball); }
+  .rules-list em{
+    font-style: normal; font-weight: 700;
+    color: var(--kitchen);
+  }
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
   .chip{
-    padding:12px 16px;border-radius:999px;border:1px solid var(--card-border);
-    background:var(--card-bg);font-weight:700;font-size:16px;cursor:pointer;color:var(--ink);
+    padding:10px 14px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--card-border);
+    background: var(--card-bg);
+    font-family: "Inter Tight", sans-serif;
+    font-weight:600;font-size:14px;
+    cursor:pointer;color:var(--ink);
+    transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
   }
-  .chip.active{background:linear-gradient(135deg,#a78bfa,#7c3aed);border-color:transparent;color:#fff}
+  .chip.active{
+    background: var(--court-blue);
+    border-color: transparent;
+    color: var(--line);
+  }
 
-  /* game screen */
+  /* Top bar */
   .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .top .pill{
-    padding:8px 12px;border-radius:999px;background:var(--card-bg);
-    font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);
-    border:1px solid var(--card-border);
+    font-family: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    padding: 7px 12px;
+    border-radius: var(--r-pill);
+    background: var(--card-bg);
+    font-size: 11px; font-weight: 500;
+    letter-spacing: .06em; text-transform: uppercase;
+    color: var(--ink);
+    border: 1px solid var(--card-border);
+    font-variant-numeric: tabular-nums;
   }
   .icon-btn{
-    width:42px;height:42px;border-radius:50%;
-    background:var(--card-bg);color:var(--ink);
-    border:1px solid var(--card-border);font-size:18px;
+    width:40px;height:40px;border-radius: var(--r-pill);
+    background: var(--card-bg); color: var(--ink);
+    border: 1px solid var(--card-border);
+    font-size: 17px;
     display:grid;place-items:center;cursor:pointer;flex-shrink:0;
+    transition: background-color 120ms ease;
   }
+  .icon-btn:active{ background: var(--line-2); }
+
+  /* Game screen — the court itself. Charcoal field, court-color team blocks,
+     restraint over decoration (Wimbledon mental model). */
+  #screen-game{ background: var(--net-2); padding: 10px; gap: 8px; }
+  #screen-game .top .pill,
+  #screen-game .icon-btn{
+    background: rgba(248,245,238,.08);
+    color: var(--line);
+    border-color: rgba(248,245,238,.14);
+  }
+  #screen-game .icon-btn:active{ background: rgba(248,245,238,.14); }
 
   .scoreboard{
-    flex:1;display:grid;grid-template-rows: auto 1fr auto;gap:10px;min-height:0;
+    flex:1;display:grid;grid-template-rows: auto 1fr auto;gap:8px;min-height:0;
   }
+
+  /* The score call ticker — mono, just like commentators read it: "0–0–2" */
+  .guide{
+    background: rgba(248,245,238,.05);
+    border: 1px solid rgba(248,245,238,.10);
+    border-radius: var(--r-card);
+    padding: 10px 14px;
+    font-size: 13px; line-height: 1.4;
+    color: var(--line);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .guide b{
+    color: var(--ball);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+  .dot{
+    width:8px;height:8px;border-radius:50%;
+    background: var(--kitchen);
+    flex-shrink:0;
+    box-shadow: 0 0 0 0 rgba(226,107,44,.5);
+    animation: ping 1.8s var(--ease-soft) infinite;
+  }
+  @keyframes ping{
+    0%{ box-shadow: 0 0 0 0 rgba(226,107,44,.55); }
+    70%{ box-shadow: 0 0 0 9px rgba(226,107,44,0); }
+    100%{ box-shadow: 0 0 0 0 rgba(226,107,44,0); }
+  }
+
+  /* Team panels — full-bleed court-color blocks, hard edges,
+     kitchen-orange NVZ stripe at the bottom, yellow ball server cursor on top */
   .teams{
-    display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0;
+    display:grid;grid-template-columns:1fr 1fr;gap:8px;min-height:0;
   }
   .team{
     position:relative;
-    border-radius:var(--radius);
-    padding:12px;
+    border-radius: var(--r-card);
+    padding: 14px 14px 18px;
     display:flex;flex-direction:column;justify-content:space-between;
     overflow:hidden;cursor:pointer;
-    border:3px solid transparent;
-    transition: transform .08s ease, box-shadow .2s ease, border-color .2s ease;
+    border: 0;
+    transition: transform 100ms var(--ease), filter 200ms ease;
     min-height:0;
   }
-  .team:active{transform:scale(.985)}
-  .team.A{background: linear-gradient(160deg, #facc15 0%, #f59e0b 100%); color:var(--teamA-ink)}
-  .team.B{background: linear-gradient(160deg, #22d3ee 0%, #06b6d4 100%); color:var(--teamB-ink)}
-  .team.serving{
-    border-color:#fff;
-    box-shadow: 0 0 0 4px rgba(255,255,255,.2), 0 18px 40px rgba(0,0,0,.35);
+  .team:active{ transform: scale(.99); filter: brightness(.95); }
+  .team.A{
+    background:
+      linear-gradient(180deg, var(--court-blue) 0%, var(--court-blue-deep) 100%);
+    color: var(--teamA-ink);
   }
-  .team.serving::after{
-    content:"SERVING";
-    position:absolute;top:10px;right:10px;
-    background:rgba(0,0,0,.4);color:#fff;font-size:11px;letter-spacing:1px;
-    padding:5px 8px;border-radius:999px;font-weight:800;
-    animation: pulse 1.4s ease-in-out infinite;
+  .team.B{
+    background:
+      linear-gradient(180deg, var(--court-green) 0%, var(--court-green-deep) 100%);
+    color: var(--teamB-ink);
   }
-  @keyframes pulse{50%{transform:scale(1.05);opacity:.85}}
-  .team .name{font-weight:900;font-size:clamp(16px,4vw,20px);line-height:1.1}
-  .team .sub{font-size:11px;font-weight:700;opacity:.75;margin-top:2px;letter-spacing:.3px}
+  /* Grain on the court surface — kills the flat AI gradient slab */
+  .team::before{
+    content:"";position:absolute;inset:0;
+    background-image: var(--grain);
+    background-size: 220px 220px;
+    opacity: .8;
+    pointer-events: none;
+    mix-blend-mode: overlay;
+  }
+  /* Kitchen (NVZ) stripe — the painted orange you see on real courts */
+  .team::after{
+    content:"";
+    position:absolute;left:0;right:0;bottom:0;
+    height: 6px;
+    background: var(--kitchen);
+    box-shadow: 0 -1px 0 rgba(0,0,0,.18) inset;
+  }
+  /* Serving state: a real dimpled yellow ball, not a "SERVING" pill */
+  .team .server-ball{
+    position: absolute; top: 10px; right: 10px;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: radial-gradient(circle at 32% 28%, #fff6c2 0%, var(--ball) 55%, var(--ball-deep) 100%);
+    box-shadow:
+      inset -2px -3px 6px rgba(0,0,0,.22),
+      0 4px 12px rgba(244,208,63,.45);
+    opacity: 0;
+    transform: translateY(-6px) scale(.5);
+    transition: opacity 240ms var(--ease), transform 240ms var(--ease);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .team .server-ball::before{
+    content:"";position:absolute;inset:0;border-radius:50%;
+    background-image:
+      radial-gradient(circle at 25% 30%, rgba(0,0,0,.22) 0 1.1px, transparent 1.5px),
+      radial-gradient(circle at 60% 30%, rgba(0,0,0,.22) 0 1.1px, transparent 1.5px),
+      radial-gradient(circle at 78% 55%, rgba(0,0,0,.22) 0 1.1px, transparent 1.5px),
+      radial-gradient(circle at 40% 65%, rgba(0,0,0,.22) 0 1.1px, transparent 1.5px),
+      radial-gradient(circle at 25% 78%, rgba(0,0,0,.22) 0 1.1px, transparent 1.5px),
+      radial-gradient(circle at 65% 80%, rgba(0,0,0,.22) 0 1.1px, transparent 1.5px);
+  }
+  .team.serving .server-ball{
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    animation: serving-bob 1.6s ease-in-out infinite;
+  }
+  @keyframes serving-bob{
+    0%,100%{ transform: translateY(0) rotate(-6deg); }
+    50%   { transform: translateY(-3px) rotate(6deg); }
+  }
+
+  .team .name{
+    font-family: "Big Shoulders Display", sans-serif;
+    font-weight: 800;
+    font-size: clamp(15px, 4vw, 19px);
+    line-height: 1.05;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding-right: 32px; /* clear the ball */
+    position: relative; z-index: 1;
+  }
+  .team .sub{
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 10px; font-weight: 500;
+    opacity: .72;
+    margin-top: 3px;
+    letter-spacing: 0.02em;
+    position: relative; z-index: 1;
+  }
+  /* The score — flexes to fill the panel; controls keep their compact size.
+     Font scales by both width AND height so it grows when there's room. */
   .team .score{
-    font-size:clamp(120px, 36vw, 240px);
-    font-weight:900;line-height:.85;text-align:center;
-    margin:auto 0;
-    text-shadow: 0 6px 0 rgba(0,0,0,.08);
-    font-variant-numeric: tabular-nums;
+    font-family: "Big Shoulders Display", "Bebas Neue", Impact, sans-serif;
+    font-size: clamp(100px, min(44vw, 42vh), 320px);
+    font-weight: 900;
+    line-height: 0.82;
+    text-align: center;
+    font-variant-numeric: tabular-nums slashed-zero;
+    font-optical-sizing: auto;
+    letter-spacing: -0.03em;
+    text-shadow: 0 2px 0 rgba(0,0,0,.14);
+    position: relative; z-index: 1;
+    /* Flex-fill the available vertical space inside the team panel */
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    user-select: none;
+    -webkit-user-select: none;
   }
   .team .tap{
-    text-align:center;font-weight:800;font-size:11px;letter-spacing:1px;opacity:.7;
+    text-align: center;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-weight: 500; font-size: 10px;
+    letter-spacing: 0.14em;
+    opacity: .55;
+    text-transform: uppercase;
+    position: relative; z-index: 1;
+    flex: 0 0 auto;
   }
-  .score.flip{animation: flip .35s ease both}
+  /* Score flip on point scored — custom easing + slight overshoot */
+  .score.flip{ animation: flip .42s var(--ease) both; }
   @keyframes flip{
-    0%{transform:scale(1)}
-    40%{transform:scale(1.25) rotate(-3deg)}
-    100%{transform:scale(1)}
+    0%{ transform: scale(1); }
+    35%{ transform: scale(1.16) translateY(-4px); }
+    70%{ transform: scale(.98); }
+    100%{ transform: scale(1); }
+  }
+  /* Game-point flicker — leader's score halos yellow when one rally from winning */
+  .team.game-point .score{
+    animation: gp-pulse 1.3s ease-in-out infinite;
+  }
+  @keyframes gp-pulse{
+    0%,100%{ color: var(--line); text-shadow: 0 2px 0 rgba(0,0,0,.14); }
+    50%   { color: var(--ball); text-shadow: 0 2px 0 rgba(0,0,0,.14), 0 0 22px rgba(244,208,63,.6); }
   }
 
+  /* Bottom controls — ghost on charcoal field, capped so the score keeps the room */
   .controls{
-    display:grid;grid-template-columns: 1fr 1fr 1fr;gap:8px;
+    display:grid;grid-template-columns: 1fr 1fr 1fr;gap:6px;
+    max-height: 100px;
+  }
+  #screen-game .controls .btn{
+    background: rgba(248,245,238,.06);
+    border: 1px solid rgba(248,245,238,.12);
+    color: var(--line);
+    font-family: "Inter Tight", sans-serif;
+    font-weight: 600;
+    padding: 12px 10px;
+    font-size: 13px;
+  }
+  #screen-game .controls .btn:active{ background: rgba(248,245,238,.14); }
+
+  /* ============================================================
+     LANDSCAPE PHONE LAYOUT — fit each screen in one viewport,
+     two-column grids where possible, no scrollbars.
+     Triggers for landscape orientations under ~540px tall
+     (covers every phone, leaves tablets/desktops alone).
+     ============================================================ */
+  @media (orientation: landscape) and (max-height: 540px) {
+    /* Global compaction */
+    .screen { padding: 8px 10px; gap: 6px; }
+    .brand { padding: 2px 0 0; gap: 8px; }
+    .ball { width: 26px; height: 26px; }
+    h1 { font-size: clamp(20px, 4.5vw, 26px); }
+    h2 { font-size: clamp(15px, 3.6vw, 20px); margin: 0 0 4px; }
+    p, .muted { font-size: 12.5px; line-height: 1.3; }
+    .card { padding: 10px 12px; }
+    .btn { padding: 10px 14px; font-size: 13px; }
+    .btn.small { padding: 9px 12px; font-size: 12px; }
+    .input { padding: 9px 12px; font-size: 14px; }
+    .label { font-size: 10px; margin-bottom: 4px; }
+    .chip { padding: 8px 12px; font-size: 13px; }
+    .icon-btn { width: 36px; height: 36px; font-size: 15px; }
+    .top .pill { padding: 5px 10px; font-size: 10px; }
+    .footer-help { display: none; }
+
+    /* START — wider mode tiles, no scroll */
+    #screen-start.active > p { margin-top: -2px; }
+    .mode-grid { gap: 8px; }
+    .mode { font-size: 18px; }
+    .mode .em { width: 38px; height: 38px; }
+    .mode small { font-size: 11px; }
+    #resume-card h2 { margin-bottom: 2px; }
+
+    /* PLAYERS — two team cards side by side */
+    #screen-players.active {
+      flex-flow: row wrap;
+      align-content: flex-start;
+      row-gap: 8px; column-gap: 10px;
+    }
+    #screen-players.active > .top,
+    #screen-players.active > h2 { flex-basis: 100%; }
+    #screen-players.active > .card {
+      flex: 1 1 calc(50% - 5px); min-width: 0;
+    }
+    #screen-players.active > div[style*="flex:1"] { display: none; }
+    #screen-players.active > .btn { flex-basis: 100%; }
+
+    /* TARGET wizard — single card visible, compact step progress, footer actions */
+    .step-progress{ margin: 0; }
+    #screen-target.active .target-spacer{ display: none; }
+    #screen-target.active .step-card h2{ font-size: 16px; margin-bottom: 6px; }
+    #screen-target.active .step-card .chip{ padding: 7px 11px; font-size: 13px; }
+    #target-chips, #scoring-chips { gap: 4px; }
+    #target-custom { padding: 8px 10px; font-size: 13px; }
+    #target-actions .btn{ padding: 9px 12px; font-size: 13px; }
+
+    /* COIN — landscape: coin and info side by side, each centered on the
+       cross axis so the composition reads as one balanced pair. */
+    #screen-coin.active .coin-stage{
+      flex-direction: row;
+      justify-content: center;
+      align-items: center;
+      gap: 32px;
+      max-width: 720px;
+      margin: 0 auto;
+      width: 100%;
+      padding: 4px 8px;
+    }
+    #screen-coin.active .coin-wrap{
+      width: min(74vh, 220px);
+      height: min(74vh, 220px);
+    }
+    .coin .face{ font-size: clamp(40px, 14vh, 72px); border-width: 4px; }
+    .coin .face .label{ font-size: 10px; bottom: 12%; letter-spacing: 0.12em; }
+    #screen-coin.active .coin-info{
+      align-items: flex-start;
+      text-align: left;
+      gap: 8px;
+      max-width: 280px;
+      flex: 0 1 auto;
+    }
+    #screen-coin.active .coin-info > h2{
+      font-size: clamp(20px, 5vh, 28px);
+    }
+    #screen-coin.active .coin-info > p{ font-size: 12px; }
+    #screen-coin.active .coin-info > .toss-result{
+      text-align: left;
+      font-size: clamp(16px, 4.5vh, 22px);
+      min-height: 1.3em;
+      width: 100%;
+    }
+    #screen-coin.active .coin-info > .btn{
+      align-self: stretch;
+      max-width: 240px;
+      padding: 10px 14px;
+    }
+
+    /* WIN — broadcast-style chyron row at top, actions row at bottom.
+       4-col grid; identity in row 1, tally/section/continue centered in their rows,
+       four action buttons in equal columns at the bottom. */
+    #screen-win.active { padding: 8px 12px; align-items: center; justify-content: center; }
+    .win {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      column-gap: 8px;
+      row-gap: 5px;
+      max-width: 820px; width: 100%;
+      align-content: center;
+    }
+    /* Hide standalone "WINNER" label — fold into the header row */
+    .win > .muted { display: none; }
+    .trophy{
+      grid-column: 1; grid-row: 1;
+      width: 44px; height: 44px;
+      justify-self: end; align-self: center;
+      margin: 0;
+    }
+    .winner-name{
+      grid-column: 2 / 4; grid-row: 1;
+      text-align: center;
+      font-size: clamp(22px, 5vh, 30px);
+      align-self: center;
+    }
+    .final{
+      grid-column: 4; grid-row: 1;
+      text-align: left;
+      font-size: clamp(28px, 6vh, 40px);
+      align-self: center;
+    }
+    .match-tally{
+      grid-column: 1 / -1; grid-row: 2;
+      justify-self: center;
+      padding: 4px 12px; font-size: 11px;
+    }
+    .section-label{
+      grid-column: 1 / -1; grid-row: 3;
+      text-align: center; font-size: 10px;
+      margin: 0;
+    }
+    .win > .row{
+      grid-column: 1 / -1; grid-row: 4;
+      max-width: 520px; width: 100%;
+      justify-self: center;
+    }
+    .win > .row .btn{ padding: 9px 12px; font-size: 12px; }
+    /* 4 action buttons sit in row 5, one per column */
+    .win > .btn{
+      grid-row: 5;
+      padding: 9px 6px;
+      font-size: 11.5px;
+      max-width: none;
+    }
+    #btn-share-result{ grid-column: 1; }
+    #btn-new-match{ grid-column: 2; }
+    #btn-newteams{ grid-column: 3; }
+    #btn-fullreset{ grid-column: 4; }
+
+    /* GAME — keep the giant digits, hide vertical chrome */
+    #screen-game { padding: 6px 8px; gap: 5px; }
+    .guide { padding: 5px 10px; font-size: 11px; line-height: 1.25; }
+    .team { padding: 8px 10px 12px; }
+    .team .name { font-size: 13px; padding-right: 26px; }
+    .team .sub { font-size: 9px; }
+    .team .tap { display: none; }
+    .team .score { font-size: min(50vh, 32vw); line-height: .82; }
+    .team::after { height: 4px; }
+    .team .server-ball { width: 18px; height: 18px; top: 8px; right: 8px; }
+    #screen-game .controls { gap: 4px; }
+    #screen-game .controls .btn { padding: 7px 6px; font-size: 11px; }
+
+    /* MODAL — taller usable area, tighter padding */
+    .modal .panel { padding: 14px; max-height: 92vh; }
+    .modal .panel h2 { font-size: 18px; }
+    .toggle-row { padding: 7px 0; }
   }
 
-  .guide{
-    background:var(--card-bg);
-    border:1px solid var(--card-border);
-    border-radius:16px;padding:10px 12px;
-    font-size:13px;line-height:1.35;display:flex;align-items:center;gap:10px;
-  }
-  .guide b{color:var(--accent)}
-  .dot{
-    width:10px;height:10px;border-radius:50%;background:var(--accent);
-    animation: pulse 1.4s infinite;flex-shrink:0;
-  }
-
-  /* landscape: tighten vertical UI so giant digits dominate */
-  @media (orientation: landscape) and (max-height: 500px){
-    .screen{padding:8px;gap:6px}
-    .top{padding:0}
-    .guide{padding:6px 10px;font-size:12px}
-    .team{padding:8px}
-    .team .name{font-size:14px}
-    .team .sub{font-size:10px}
-    .team .tap{display:none}
-    .team .score{font-size:min(38vh, 26vw)}
-    .controls .btn{padding:8px;font-size:13px}
-    .brand{padding:4px 0}
+  /* Portrait phones: stack teams vertically so each score panel owns the
+     full width. Broadcast convention (tennis chyron) — and lets digits
+     scale up dramatically since width is no longer the bottleneck. */
+  @media (orientation: portrait) and (max-width: 720px) {
+    #screen-game .teams{
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr 1fr;
+    }
+    .team{ padding: 14px 18px 18px; }
+    .team .name{ font-size: 16px; padding-right: 36px; }
+    .team .sub{ font-size: 10px; }
+    .team .score{
+      font-size: clamp(160px, min(60vw, 32vh), 360px);
+    }
+    .team .server-ball{ width: 26px; height: 26px; top: 12px; right: 12px; }
+    .team::after{ height: 5px; }
+    #screen-game .controls .btn{ padding: 12px 10px; font-size: 13px; }
   }
 
-  /* win screen */
+  /* Very short landscape (sub-380px tall, e.g. old iPhone SE) — extra trim */
+  @media (orientation: landscape) and (max-height: 380px) {
+    .mode { aspect-ratio: 3 / 1; }
+    .mode .em { font-size: 26px; }
+    .trophy { width: 36px; height: 36px; }
+    .winner-name { font-size: 22px; }
+    .final { font-size: 32px; }
+    .coin-wrap { width: min(32vh, 130px); height: min(32vh, 130px); }
+    .team .score { font-size: min(52vh, 34vw); }
+  }
+
+  /* Win screen */
   .win{
     flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;
     position:relative;
   }
-  .trophy{font-size:84px;animation: pop .6s ease}
-  .match-tally{
-    background: var(--card-bg); border:1px solid var(--card-border);
-    border-radius: 999px; padding: 8px 16px; font-weight:800;
-    font-size: 14px; letter-spacing:.5px;
+  .trophy{
+    width: 78px; height: 78px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--kitchen);
+    animation: pop .6s var(--ease);
   }
-  .match-tally b{font-variant-numeric: tabular-nums; color: var(--accent)}
+  .trophy svg{
+    width: 100%; height: 100%;
+    stroke: currentColor; fill: none;
+    stroke-width: 1.5;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  .match-tally{
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-pill);
+    padding: 7px 14px;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-weight: 500; font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+  .match-tally b{
+    font-variant-numeric: tabular-nums slashed-zero;
+    color: var(--kitchen);
+    font-weight: 700;
+  }
   .section-label{
-    color: var(--muted); font-size: 12px; font-weight:700;
-    letter-spacing: 1.5px; margin: 6px 0 -4px;
+    font-family: "Big Shoulders Display", sans-serif;
+    color: var(--muted);
+    font-size: 11px; font-weight: 700;
+    letter-spacing: .16em;
+    margin: 6px 0 -4px;
+    text-transform: uppercase;
   }
   .win .row{width:100%;max-width:420px}
   .win .btn{max-width:420px}
+  .winner-name{
+    font-family: "Big Shoulders Display", sans-serif;
+    font-size: clamp(34px, 8vw, 52px);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    text-wrap: balance;
+  }
+  .final{
+    font-family: "Big Shoulders Display", "Bebas Neue", Impact, sans-serif;
+    font-size: 64px; font-weight: 900;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums slashed-zero;
+    font-optical-sizing: auto;
+  }
 
-  /* tabs */
-  .tabs{display:flex;gap:4px;background:var(--card-bg);padding:4px;border-radius:14px;border:1px solid var(--card-border);margin-bottom:12px}
-  .tab{flex:1;padding:10px;border:0;background:transparent;color:var(--muted);font-weight:800;border-radius:10px;cursor:pointer;font-size:14px}
-  .tab.active{background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff}
+  /* Tabs */
+  .tabs{
+    display:flex;gap:4px;
+    background: var(--line-2);
+    padding:4px;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--card-border);
+    margin-bottom:12px;
+  }
+  .tab{
+    flex:1;padding:9px;border:0;background:transparent;
+    color: var(--muted);
+    font-family: "Inter Tight", sans-serif;
+    font-weight: 600; font-size: 13px;
+    border-radius: var(--r-pill);
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+  .tab.active{ background: var(--court-blue); color: var(--line); }
   .tab-panel{display:none}
   .tab-panel.active{display:block}
 
   .rank{
     display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;
-    border-bottom:1px solid var(--card-border);
+    border-bottom: 1px solid var(--card-border);
   }
   .rank:last-child{border-bottom:none}
-  .rank .pos{font-size:18px;font-weight:900;width:30px;text-align:center;color:var(--accent)}
-  .rank .pname{font-weight:800;font-size:15px}
+  .rank .pos{
+    font-family: "Big Shoulders Display", sans-serif;
+    font-size: 18px; font-weight: 800;
+    width: 28px; text-align: center;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .rank.rank-podium .pos{ color: var(--kitchen); font-size: 22px; font-weight: 900; }
+  .rank .pname{font-weight:700;font-size:15px}
   .rank .pmeta{font-size:12px;color:var(--muted)}
-  .rank .pwl{font-weight:900;font-variant-numeric:tabular-nums}
-  .rank .pwl small{font-weight:600;color:var(--muted);font-size:11px;margin-left:6px}
-  @keyframes pop{0%{transform:scale(.3) rotate(-20deg);opacity:0}60%{transform:scale(1.15) rotate(5deg)}100%{transform:scale(1) rotate(0)}}
-  .winner-name{font-size:clamp(28px,7vw,42px);font-weight:900}
-  .final{font-size:60px;font-weight:900;letter-spacing:2px;font-variant-numeric: tabular-nums}
+  .rank .pwl{
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+  .rank .pwl small{font-weight:400;color:var(--muted);font-size:11px;margin-left:4px}
+  @keyframes pop{
+    0%{transform:scale(.3) rotate(-18deg);opacity:0}
+    60%{transform:scale(1.14) rotate(5deg)}
+    100%{transform:scale(1) rotate(0)}
+  }
 
-  /* confetti */
+  /* Confetti — court palette, not the AI rainbow */
   .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
   .confetti span{
-    position:absolute;top:-10vh;width:10px;height:14px;
+    position:absolute;top:-10vh;width:8px;height:12px;
     animation: fall linear forwards;
-    border-radius:2px;
+    border-radius:1px;
   }
   @keyframes fall{
     to{transform:translateY(120vh) rotate(720deg)}
   }
 
-  /* swap toast */
+  /* Toast — kitchen orange, jersey-stencil type */
   .toast{
     position:fixed;left:50%;top:18%;transform:translate(-50%,-20px);
-    background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff;
-    padding:14px 22px;border-radius:999px;font-weight:900;font-size:20px;
-    box-shadow:0 12px 30px rgba(124,58,237,.5);
-    opacity:0;pointer-events:none;z-index:55;letter-spacing:.5px;
-    transition: opacity .25s ease, transform .25s ease;
+    background: var(--kitchen);
+    color: var(--line);
+    padding:12px 20px;
+    border-radius: var(--r-pill);
+    font-family: "Big Shoulders Display", sans-serif;
+    font-weight: 800; font-size: 18px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    box-shadow: 0 12px 30px rgba(226,107,44,.4);
+    opacity:0;pointer-events:none;z-index:55;
+    transition: opacity .25s var(--ease), transform .25s var(--ease);
   }
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
-  /* coin toss */
+  /* Coin toss — court-color coin faces. Coin + info treated as two balanced
+     halves of one composition (portrait: stacked; landscape: side by side). */
   .coin-stage{
-    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;
-    text-align:center;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    text-align: center;
   }
+  .coin-info{
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    max-width: 320px;
+    width: 100%;
+  }
+  .coin-info > h2{ margin: 0; }
+  .coin-info > p{ margin: 0; }
+  .coin-info > .btn{ width: 100%; max-width: 280px; }
   .coin-wrap{
     perspective: 1200px;
     width: min(60vw, 240px); height: min(60vw, 240px);
+    flex: 0 0 auto;
   }
   .coin{
     width:100%;height:100%;position:relative;
@@ -330,117 +984,246 @@
     0%,100%{ transform: translateY(0) rotateY(15deg) }
     50%   { transform: translateY(-10px) rotateY(-15deg) }
   }
-  .coin.toss-A{ animation: tossA 1.9s cubic-bezier(.2,.7,.3,1) forwards; }
-  .coin.toss-B{ animation: tossB 1.9s cubic-bezier(.2,.7,.3,1) forwards; }
+  .coin.toss-A{ animation: tossA 1.9s var(--ease) forwards; }
+  .coin.toss-B{ animation: tossB 1.9s var(--ease) forwards; }
   @keyframes tossA{
-    0%   { transform: translateY(0)    rotateY(0deg)    rotateX(0deg); }
+    0%   { transform: translateY(0)     rotateY(0)      rotateX(0); }
     50%  { transform: translateY(-90px) rotateY(900deg)  rotateX(180deg); }
-    100% { transform: translateY(0)    rotateY(1800deg) rotateX(360deg); }
+    100% { transform: translateY(0)     rotateY(1800deg) rotateX(360deg); }
   }
   @keyframes tossB{
-    0%   { transform: translateY(0)    rotateY(0deg)    rotateX(0deg); }
+    0%   { transform: translateY(0)     rotateY(0)      rotateX(0); }
     50%  { transform: translateY(-90px) rotateY(990deg)  rotateX(180deg); }
-    100% { transform: translateY(0)    rotateY(1980deg) rotateX(360deg); }
+    100% { transform: translateY(0)     rotateY(1980deg) rotateX(360deg); }
   }
   .coin .face{
     position:absolute;inset:0;border-radius:50%;
     display:grid;place-items:center;
-    font-weight:900;font-size: clamp(48px, 14vw, 88px);
+    font-family: "Big Shoulders Display", sans-serif;
+    font-weight: 900;
+    font-size: clamp(48px, 14vw, 88px);
     backface-visibility: hidden;
-    box-shadow: inset -10px -14px 24px rgba(0,0,0,.25), 0 18px 40px rgba(0,0,0,.35);
-    border: 6px solid rgba(255,255,255,.35);
+    box-shadow:
+      inset -10px -14px 24px rgba(0,0,0,.22),
+      0 18px 40px rgba(0,0,0,.25);
+    border: 6px solid rgba(248,245,238,.28);
   }
   .coin .face.A{
-    background: radial-gradient(circle at 30% 30%, #fde68a, #f59e0b 60%, #b45309);
-    color: var(--teamA-ink);
+    background: linear-gradient(135deg, var(--court-blue) 0%, var(--court-blue-deep) 100%);
+    color: var(--line);
   }
   .coin .face.B{
-    background: radial-gradient(circle at 30% 30%, #a5f3fc, #06b6d4 60%, #0e7490);
-    color: var(--teamB-ink);
+    background: linear-gradient(135deg, var(--court-green) 0%, var(--court-green-deep) 100%);
+    color: var(--line);
     transform: rotateY(180deg);
   }
+  .coin .face .face-mark{
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
   .coin .face .label{
-    position:absolute;bottom:14%;font-size: clamp(11px, 3vw, 14px);
-    letter-spacing:2px;font-weight:800;opacity:.8;
+    position:absolute;bottom:14%;
+    font-family: "Big Shoulders Display", sans-serif;
+    font-size: clamp(11px, 3vw, 14px);
+    letter-spacing:.16em;font-weight:800;opacity:.85;
   }
   .toss-result{
-    font-size: clamp(22px, 6vw, 32px); font-weight:900;
-    opacity:0; transform: translateY(6px);
-    transition: opacity .3s ease, transform .3s ease;
+    font-family: "Big Shoulders Display", sans-serif;
+    font-size: clamp(22px, 6vw, 32px); font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    opacity: 0; transform: translateY(6px);
+    transition: opacity .3s var(--ease), transform .3s var(--ease);
     min-height: 1.4em;
   }
   .toss-result.show{ opacity:1; transform:none; }
 
-  /* modal */
+  /* Modal — paper panel with grain, slides up from the bottom */
   .modal{
-    position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:60;padding:0;
+    position:fixed;inset:0;
+    background: rgba(15,15,14,.5);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    display:none;align-items:flex-end;justify-content:center;
+    z-index:60;padding:0;
   }
-  .modal.active{display:flex;animation: fade .2s ease both}
+  .modal.active{ display:flex; animation: enter .22s var(--ease) both; }
   .modal .panel{
-    background:var(--bg2);border-radius:24px 24px 0 0;padding:18px;max-width:520px;width:100%;
-    border:1px solid var(--card-border);
-    max-height:85vh;overflow-y:auto;
+    background: var(--paper);
+    background-image: var(--grain);
+    background-size: 220px 220px;
+    border-radius: 20px 20px 0 0;
+    padding: 18px;
+    max-width: 520px; width: 100%;
+    border: 1px solid var(--card-border);
+    max-height: 85vh; overflow-y: auto;
+    color: var(--ink);
   }
   @media (min-width: 520px){
-    .modal{align-items:center;padding:18px}
-    .modal .panel{border-radius:24px}
+    .modal{ align-items: center; padding: 18px; }
+    .modal .panel{ border-radius: 16px; }
   }
   .kv{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:14px}
-  .kv b{color:var(--accent)}
+  .kv b{
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    color: var(--court-blue);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+  :root[data-theme="dark"] .kv b{ color: var(--ball); }
 
-  /* settings toggle row */
-  .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--card-border)}
+  /* Toggle */
+  .toggle-row{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 0;border-bottom: 1px solid var(--card-border);
+  }
   .toggle-row:last-child{border-bottom:none}
-  .toggle-row label{font-weight:700;font-size:15px}
+  .toggle-row label{font-weight:600;font-size:15px}
   .toggle{
-    appearance:none;width:46px;height:28px;background:var(--card-bg);border:1px solid var(--card-border);
-    border-radius:999px;position:relative;cursor:pointer;transition: background .2s;
+    appearance:none;width:44px;height:26px;
+    background: var(--line-2);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-pill);
+    position:relative;cursor:pointer;
+    transition: background-color .2s ease;
   }
   .toggle::after{
-    content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;
-    background:var(--muted);transition: transform .2s, background .2s;
+    content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;
+    background: var(--muted);
+    transition: transform .22s var(--ease), background-color .2s;
   }
-  .toggle:checked{background:linear-gradient(135deg,#a78bfa,#7c3aed)}
-  .toggle:checked::after{transform:translateX(18px);background:#fff}
+  .toggle:checked{ background: var(--court-blue); border-color: transparent; }
+  .toggle:checked::after{ transform: translateX(18px); background: var(--line); }
 
-  /* history list */
+  /* History list */
   .hist-item{
     display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;
-    border-bottom:1px solid var(--card-border);
+    border-bottom: 1px solid var(--card-border);
   }
   .hist-item:last-child{border-bottom:none}
   .hist-item .meta{font-size:12px;color:var(--muted)}
-  .hist-item .res{font-weight:900;font-size:18px;font-variant-numeric:tabular-nums}
+  .hist-item .res{
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-weight: 700; font-size: 16px;
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
   .hist-empty{color:var(--muted);text-align:center;padding:20px;font-size:14px}
+
+  /* Active-game row at the top of history — kitchen-orange tinted */
+  .hist-active{
+    background: rgba(226,107,44,.08);
+    border: 1px solid rgba(226,107,44,.18);
+    border-radius: var(--r-card);
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid rgba(226,107,44,.18);
+    align-items: center;
+  }
+  :root[data-theme="dark"] .hist-active{
+    background: rgba(244,208,63,.08);
+    border-color: rgba(244,208,63,.18);
+  }
+  .hist-status{
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 10px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--kitchen);
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .status-dot{
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--kitchen);
+    box-shadow: 0 0 0 0 rgba(226,107,44,.55);
+    animation: ping 1.8s var(--ease-soft) infinite;
+    flex-shrink: 0;
+  }
+  .hist-active .btn{
+    width: auto;
+    padding: 7px 12px;
+    font-size: 12px;
+  }
+
+  /* Resume modal summary line */
+  .resume-summary{
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums slashed-zero;
+    background: var(--line-2);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-card);
+    padding: 10px 12px;
+    color: var(--ink);
+  }
+  .resume-summary b{ color: var(--kitchen); font-weight: 700; }
 
   .footer-help{
     text-align:center;color:var(--muted);font-size:12px;padding:4px 0 2px;
   }
 
   .start-actions{display:flex;gap:8px;margin-top:6px}
-  .start-actions .btn{padding:12px;font-size:14px}
+  .start-actions .btn{padding:11px;font-size:13px}
+
+  /* Respect users who don't want motion */
+  @media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+    }
+  }
 </style>
 </head>
 <body>
+
+<!-- Minimalist icon sprite — 24x24 strokes, currentColor, rounded caps.
+     Replaces the emoji UI chrome with a coherent in-house iconset. -->
+<svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-back" viewBox="0 0 24 24"><polyline points="14 6 8 12 14 18"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="9" cy="18" r="2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16.5"/><circle cx="12" cy="8" r="0.7" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.5" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 4 2c-1 .8-1.5 1.3-1.5 2.5"/><circle cx="12" cy="17.5" r="0.7" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><polyline points="9 4 4 9 9 14"/><path d="M4 9h10a6 6 0 0 1 0 12h-4"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.5"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><polyline points="8 7 12 3 16 7"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15.5-6.2"/><polyline points="19 3 19 7 15 7"/><path d="M21 12a9 9 0 0 1-15.5 6.2"/><polyline points="5 21 5 17 9 17"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="6" y1="18" x2="18" y2="6"/></symbol>
+    <symbol id="i-quit" viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><polyline points="15 8 19 12 15 16"/><line x1="19" y1="12" x2="9" y2="12"/></symbol>
+    <symbol id="i-single" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="3.2"/><path d="M5 21v-1.5A5.5 5.5 0 0 1 10.5 14h3a5.5 5.5 0 0 1 5.5 5.5V21"/></symbol>
+    <symbol id="i-double" viewBox="0 0 24 24"><circle cx="8.5" cy="8" r="2.6"/><circle cx="16" cy="9.5" r="2.4"/><path d="M3 20v-.5a4.5 4.5 0 0 1 9 0V20"/><path d="M11 20v-.5a4 4 0 0 1 8 0V20"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><polygon points="4 9 4 15 8 15 13 19 13 5 8 9"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M19 6a8 8 0 0 1 0 12"/></symbol>
+    <symbol id="i-vibrate" viewBox="0 0 24 24"><rect x="8.5" y="3" width="7" height="18" rx="1"/><line x1="4.5" y1="10" x2="4.5" y2="14"/><line x1="19.5" y1="10" x2="19.5" y2="14"/><line x1="2" y1="11" x2="2" y2="13"/><line x1="22" y1="11" x2="22" y2="13"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><polyline points="17 3 21 7 17 11"/><path d="M3 13V9a3 3 0 0 1 3-3h15"/><polyline points="7 21 3 17 7 13"/><path d="M21 11v4a3 3 0 0 1-3 3H3"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2.5" x2="12" y2="4.5"/><line x1="12" y1="19.5" x2="12" y2="21.5"/><line x1="5" y1="5" x2="6.5" y2="6.5"/><line x1="17.5" y1="17.5" x2="19" y2="19"/><line x1="2.5" y1="12" x2="4.5" y2="12"/><line x1="19.5" y1="12" x2="21.5" y2="12"/><line x1="5" y1="19" x2="6.5" y2="17.5"/><line x1="17.5" y1="6.5" x2="19" y2="5"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8"/><line x1="12" y1="17" x2="12" y2="21"/><path d="M7 3.5h10v6A5 5 0 0 1 12 14.5a5 5 0 0 1-5-5V3.5z"/><path d="M7 5H4v2.5A2.5 2.5 0 0 0 6.5 10H7"/><path d="M17 5h3v2.5A2.5 2.5 0 0 1 17.5 10H17"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><polyline points="4 12 10 18 20 6"/></symbol>
+    <symbol id="i-paddle" viewBox="0 0 24 24"><ellipse cx="12" cy="8.5" rx="5" ry="5.5"/><path d="M12 14v6"/><path d="M10.5 20h3"/></symbol>
+  </defs>
+</svg>
+
 <div class="app">
 
   <!-- SCREEN: START -->
   <section class="screen scroll" id="screen-start">
     <div class="top">
-      <button class="icon-btn" id="btn-history" aria-label="History">📜</button>
+      <button class="icon-btn" id="btn-history" aria-label="History"><svg class="icon"><use href="#i-history"/></svg></button>
       <div class="brand"><div class="ball"></div><h1>Pickleball</h1></div>
-      <button class="icon-btn" id="btn-settings" aria-label="Settings">⚙️</button>
+      <button class="icon-btn" id="btn-settings" aria-label="Settings"><svg class="icon"><use href="#i-settings"/></svg></button>
     </div>
-    <p style="text-align:center;margin-top:-8px">Pick a game mode to get started 🥒</p>
+    <p style="text-align:center;margin-top:-8px">Pick a game mode to get started</p>
 
     <div class="mode-grid" style="margin-top:4px">
       <button class="mode" data-mode="singles">
-        <div class="em">🧍</div>
+        <div class="em"><svg viewBox="0 0 24 24"><use href="#i-single"/></svg></div>
         <div>Singles</div>
         <small>1 vs 1</small>
       </button>
       <button class="mode" data-mode="doubles">
-        <div class="em">👥</div>
+        <div class="em"><svg viewBox="0 0 24 24"><use href="#i-double"/></svg></div>
         <div>Doubles</div>
         <small>2 vs 2</small>
       </button>
@@ -461,38 +1244,42 @@
   <!-- SCREEN: PLAYERS -->
   <section class="screen scroll" id="screen-players">
     <div class="top">
-      <button class="icon-btn" data-back="start" aria-label="Back">←</button>
+      <button class="icon-btn" data-back="start" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button>
       <div class="pill" id="players-mode-pill">Singles</div>
-      <div style="width:42px"></div>
+      <div style="width:40px"></div>
     </div>
     <h2 style="text-align:center">Who's playing?</h2>
 
     <div class="card">
-      <div class="label" style="color:var(--teamA-2)">⭐ Team A</div>
+      <div class="label" style="color:var(--court-blue)"><span class="team-dot teamA"></span>Team A</div>
       <input class="input" id="a1" placeholder="Player A1" maxlength="18" autocomplete="off" />
       <input class="input" id="a2" placeholder="Player A2" maxlength="18" autocomplete="off" style="margin-top:8px" />
     </div>
     <div class="card">
-      <div class="label" style="color:var(--teamB-2)">⚡ Team B</div>
+      <div class="label" style="color:var(--court-green)"><span class="team-dot teamB"></span>Team B</div>
       <input class="input" id="b1" placeholder="Player B1" maxlength="18" autocomplete="off" />
       <input class="input" id="b2" placeholder="Player B2" maxlength="18" autocomplete="off" style="margin-top:8px" />
     </div>
 
     <div style="flex:1"></div>
-    <button class="btn primary" id="btn-to-target">Next: Pick Rules →</button>
+    <button class="btn primary" id="btn-to-target">Next: Game Settings <svg class="icon icon-flip"><use href="#i-back"/></svg></button>
   </section>
 
-  <!-- SCREEN: TARGET -->
-  <section class="screen scroll" id="screen-target">
+  <!-- SCREEN: TARGET (wizard: scoring -> play-to) -->
+  <section class="screen scroll" id="screen-target" data-step="1">
     <div class="top">
-      <button class="icon-btn" data-back="players" aria-label="Back">←</button>
-      <div class="pill">Rules</div>
-      <div style="width:42px"></div>
+      <button class="icon-btn" data-back="players" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button>
+      <div class="pill" id="target-step-pill">Step 1 of 2 · Scoring</div>
+      <button class="icon-btn" id="btn-rules-help" aria-label="Quick rules"><svg class="icon"><use href="#i-help"/></svg></button>
     </div>
-    <h2 style="text-align:center">Game settings</h2>
 
-    <div class="card">
-      <div class="label">Scoring style</div>
+    <div class="step-progress" aria-hidden="true">
+      <span class="step-dot active" data-dot="1"></span>
+      <span class="step-dot" data-dot="2"></span>
+    </div>
+
+    <div class="card step-card" data-step-card="1">
+      <h2>Scoring style</h2>
       <div class="chips" id="scoring-chips">
         <button class="chip active" data-val="sideout">Side-out (traditional)</button>
         <button class="chip" data-val="rally">Rally (every point scores)</button>
@@ -502,8 +1289,8 @@
       </p>
     </div>
 
-    <div class="card">
-      <div class="label">Play to</div>
+    <div class="card step-card" data-step-card="2">
+      <h2>Play to</h2>
       <div class="chips" id="target-chips">
         <button class="chip" data-val="7">7</button>
         <button class="chip active" data-val="11">11</button>
@@ -517,53 +1304,51 @@
       <p class="muted" style="margin:8px 0 0;font-size:13px">Win by 2 always applies.</p>
     </div>
 
-    <div class="card">
-      <h2>Quick rules</h2>
-      <ul style="margin:0;padding-left:18px;line-height:1.55;color:var(--muted);font-size:14px">
-        <li>Singles: serve from <b style="color:var(--accent)">right</b> when your score is even, <b style="color:var(--accent)">left</b> when odd.</li>
-        <li>Doubles: serving team's partners <b style="color:var(--accent)">swap sides</b> each time they score.</li>
-        <li>Doubles side-out: in side-out scoring, both partners serve before the side-out — except the very first service (only server #2).</li>
-      </ul>
-    </div>
+    <div class="target-spacer" style="flex:1"></div>
 
-    <div style="flex:1"></div>
-    <button class="btn good" id="btn-start-game">Start Game 🎉</button>
+    <div class="row" id="target-actions">
+      <button class="btn ghost" id="btn-target-back" style="display:none"><svg class="icon"><use href="#i-back"/></svg> Back</button>
+      <button class="btn primary" id="btn-target-next">Next <svg class="icon icon-flip"><use href="#i-back"/></svg></button>
+      <button class="btn good" id="btn-start-game" style="display:none">Start Game</button>
+    </div>
   </section>
 
   <!-- SCREEN: COIN TOSS -->
   <section class="screen" id="screen-coin">
     <div class="top">
-      <button class="icon-btn" data-back="target" aria-label="Back">←</button>
+      <button class="icon-btn" data-back="target" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button>
       <div class="pill">Coin Toss</div>
-      <div style="width:42px"></div>
+      <div style="width:40px"></div>
     </div>
     <div class="coin-stage">
-      <h2 id="coin-title">Who serves first?</h2>
-      <p class="muted" id="coin-sub" style="margin-top:-10px">Tap the coin to flip it 🪙</p>
       <div class="coin-wrap">
         <div class="coin idle" id="coin">
           <div class="face A">
-            ⭐
+            <span class="face-mark">A</span>
             <div class="label" id="coin-label-A">TEAM A</div>
           </div>
           <div class="face B">
-            ⚡
+            <span class="face-mark">B</span>
             <div class="label" id="coin-label-B">TEAM B</div>
           </div>
         </div>
       </div>
-      <div class="toss-result" id="toss-result">&nbsp;</div>
-      <button class="btn primary" id="btn-toss" style="max-width:320px">🪙 Toss the coin</button>
-      <button class="btn good" id="btn-coin-play" style="max-width:320px;display:none">Let's play! 🎉</button>
+      <div class="coin-info">
+        <h2 id="coin-title">Who serves first?</h2>
+        <p class="muted" id="coin-sub">Tap the coin to flip it</p>
+        <div class="toss-result" id="toss-result">&nbsp;</div>
+        <button class="btn primary" id="btn-toss"><svg class="icon"><use href="#i-coin"/></svg> Toss the coin</button>
+        <button class="btn good" id="btn-coin-play" style="display:none">Let's play <svg class="icon icon-flip"><use href="#i-back"/></svg></button>
+      </div>
     </div>
   </section>
 
   <!-- SCREEN: GAME -->
   <section class="screen" id="screen-game">
     <div class="top">
-      <button class="icon-btn" id="btn-info" aria-label="Info">ⓘ</button>
+      <button class="icon-btn" id="btn-info" aria-label="Info"><svg class="icon"><use href="#i-info"/></svg></button>
       <div class="pill" id="game-pill">Singles · to 11</div>
-      <button class="icon-btn" id="btn-menu" aria-label="Menu">⋯</button>
+      <button class="icon-btn" id="btn-menu" aria-label="Menu"><svg class="icon"><use href="#i-menu"/></svg></button>
     </div>
 
     <div class="guide">
@@ -574,25 +1359,27 @@
     <div class="scoreboard">
       <div class="teams">
         <div class="team A" id="teamA-card">
+          <div class="server-ball" aria-hidden="true"></div>
           <div>
             <div class="name" id="teamA-name">Team A</div>
             <div class="sub" id="teamA-sub">—</div>
           </div>
           <div class="score" id="teamA-score">0</div>
-          <div class="tap">TAP TO ADD POINT</div>
+          <div class="tap">Tap to add point</div>
         </div>
         <div class="team B" id="teamB-card">
+          <div class="server-ball" aria-hidden="true"></div>
           <div>
             <div class="name" id="teamB-name">Team B</div>
             <div class="sub" id="teamB-sub">—</div>
           </div>
           <div class="score" id="teamB-score">0</div>
-          <div class="tap">TAP TO ADD POINT</div>
+          <div class="tap">Tap to add point</div>
         </div>
       </div>
 
       <div class="controls">
-        <button class="btn ghost small" id="btn-undo">↶ Undo</button>
+        <button class="btn ghost small" id="btn-undo"><svg class="icon"><use href="#i-undo"/></svg> Undo</button>
         <button class="btn ghost small" id="btn-sideout">Side-out</button>
         <button class="btn ghost small" id="btn-fault">Fault</button>
       </div>
@@ -602,7 +1389,7 @@
   <!-- SCREEN: WIN -->
   <section class="screen scroll" id="screen-win">
     <div class="win">
-      <div class="trophy">🏆</div>
+      <div class="trophy"><svg viewBox="0 0 24 24"><use href="#i-trophy"/></svg></div>
       <div class="muted" style="letter-spacing:2px;font-weight:800">WINNER</div>
       <div class="winner-name" id="winner-name">Team A</div>
       <div class="final" id="final-score">11 – 7</div>
@@ -610,17 +1397,46 @@
 
       <div class="section-label">CONTINUE MATCH — WHO SERVES NEXT?</div>
       <div class="row">
-        <button class="btn primary" id="btn-cont-loser">😅 Loser serves</button>
-        <button class="btn primary" id="btn-cont-winner">🥇 Winner serves</button>
+        <button class="btn primary" id="btn-cont-loser">Loser serves</button>
+        <button class="btn primary" id="btn-cont-winner">Winner serves</button>
       </div>
 
-      <button class="btn ghost" id="btn-share-result" style="margin-top:6px">📤 Share result</button>
-      <button class="btn good" id="btn-new-match">🔁 New match (same players)</button>
-      <button class="btn ghost" id="btn-newteams">👥 New players</button>
-      <button class="btn danger" id="btn-fullreset">⟲ Full reset</button>
+      <button class="btn ghost" id="btn-share-result" style="margin-top:6px"><svg class="icon"><use href="#i-share"/></svg> Share</button>
+      <button class="btn good" id="btn-new-match"><svg class="icon"><use href="#i-refresh"/></svg> New match</button>
+      <button class="btn ghost" id="btn-newteams"><svg class="icon"><use href="#i-double"/></svg> New players</button>
+      <button class="btn danger" id="btn-fullreset"><svg class="icon"><use href="#i-trash"/></svg> Reset</button>
     </div>
   </section>
 
+</div>
+
+<!-- RESUME PROMPT MODAL (boot-time when an unfinished game is saved) -->
+<div class="modal" id="resume-modal">
+  <div class="panel">
+    <h2>Resume game?</h2>
+    <p class="muted" style="margin:0 0 8px">You left a game in progress.</p>
+    <div class="resume-summary" id="resume-modal-info">—</div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn ghost" id="btn-modal-discard">Discard</button>
+      <button class="btn primary" id="btn-modal-resume">Resume</button>
+    </div>
+  </div>
+</div>
+
+<!-- RULES HELP MODAL -->
+<div class="modal" id="rules-modal">
+  <div class="panel">
+    <h2>Quick rules</h2>
+    <ul class="rules-list">
+      <li><b>Singles serve side:</b> serve from the <em>right</em> when your score is even, <em>left</em> when odd.</li>
+      <li><b>Doubles partners:</b> when the serving team scores, both partners <em>swap sides</em>.</li>
+      <li><b>First service (doubles, side-out):</b> only server #2 serves until the first side-out — then both partners serve per inning.</li>
+      <li><b>Side-out scoring:</b> only the serving team can score; losing the serve hands it over (no point).</li>
+      <li><b>Rally scoring:</b> every rally awards a point; losing the serve gives the opponent the point and the serve.</li>
+      <li><b>Win by 2:</b> always applies — play continues past the target until a 2-point lead.</li>
+    </ul>
+    <button class="btn primary" data-close-modal style="margin-top:6px">Got it</button>
+  </div>
 </div>
 
 <!-- INFO MODAL -->
@@ -642,8 +1458,8 @@
 <div class="modal" id="menu-modal">
   <div class="panel">
     <h2>Menu</h2>
-    <button class="btn ghost" id="btn-menu-reset" style="margin-top:8px">⟲ Reset current game</button>
-    <button class="btn danger" id="btn-menu-quit" style="margin-top:8px">✕ Quit to start</button>
+    <button class="btn ghost" id="btn-menu-reset" style="margin-top:8px"><svg class="icon"><use href="#i-refresh"/></svg> Reset current game</button>
+    <button class="btn danger" id="btn-menu-quit" style="margin-top:8px"><svg class="icon"><use href="#i-quit"/></svg> Quit to start</button>
     <button class="btn primary" data-close-modal style="margin-top:8px">Continue playing</button>
   </div>
 </div>
@@ -653,19 +1469,19 @@
   <div class="panel">
     <h2>Settings</h2>
     <div class="toggle-row">
-      <label for="set-sound">🔊 Sound effects</label>
+      <label for="set-sound"><svg class="icon icon-sm"><use href="#i-sound"/></svg> Sound effects</label>
       <input type="checkbox" class="toggle" id="set-sound" />
     </div>
     <div class="toggle-row">
-      <label for="set-haptics">📳 Vibration / haptics</label>
+      <label for="set-haptics"><svg class="icon icon-sm"><use href="#i-vibrate"/></svg> Vibration / haptics</label>
       <input type="checkbox" class="toggle" id="set-haptics" />
     </div>
     <div class="toggle-row">
-      <label for="set-swaphint">🔄 Show "switch sides!" hint</label>
+      <label for="set-swaphint"><svg class="icon icon-sm"><use href="#i-swap"/></svg> Show "switch sides" hint</label>
       <input type="checkbox" class="toggle" id="set-swaphint" />
     </div>
     <div class="toggle-row">
-      <label for="set-light">☀️ Light mode</label>
+      <label for="set-light"><svg class="icon icon-sm"><use href="#i-sun"/></svg> Light mode</label>
       <input type="checkbox" class="toggle" id="set-light" />
     </div>
     <button class="btn primary" data-close-modal style="margin-top:14px">Done</button>
@@ -676,16 +1492,16 @@
 <div class="modal" id="history-modal">
   <div class="panel">
     <div class="tabs">
-      <button class="tab active" data-tab="stats">📊 Stats</button>
-      <button class="tab" data-tab="games">📜 Games</button>
+      <button class="tab active" data-tab="stats">Stats</button>
+      <button class="tab" data-tab="games">Games</button>
     </div>
 
     <div class="tab-panel active" id="tab-stats">
       <h2 style="margin-top:0">Player leaderboard</h2>
       <div id="stats-list"></div>
       <div class="row" style="margin-top:12px">
-        <button class="btn ghost small" id="btn-share-stats">📤 Share</button>
-        <button class="btn danger small" id="btn-clear-stats">Clear stats</button>
+        <button class="btn ghost small" id="btn-share-stats"><svg class="icon"><use href="#i-share"/></svg> Share</button>
+        <button class="btn danger small" id="btn-clear-stats"><svg class="icon"><use href="#i-trash"/></svg> Clear</button>
       </div>
     </div>
 
@@ -693,8 +1509,8 @@
       <h2 style="margin-top:0">Match history</h2>
       <div id="history-list"></div>
       <div class="row" style="margin-top:12px">
-        <button class="btn ghost small" id="btn-share-history">📤 Share</button>
-        <button class="btn danger small" id="btn-clear-history">Clear history</button>
+        <button class="btn ghost small" id="btn-share-history"><svg class="icon"><use href="#i-share"/></svg> Share</button>
+        <button class="btn danger small" id="btn-clear-history"><svg class="icon"><use href="#i-trash"/></svg> Clear</button>
       </div>
     </div>
 
@@ -703,7 +1519,7 @@
 </div>
 
 <div class="confetti" id="confetti"></div>
-<div class="toast" id="toast">Switch sides! 🔄</div>
+<div class="toast" id="toast">Switch sides</div>
 
 <script>
 (() => {
@@ -723,7 +1539,7 @@
   };
 
   // ---------- preferences ----------
-  const defaultPrefs = { sound:true, haptics:true, swapHint:true, theme:"dark" };
+  const defaultPrefs = { sound:true, haptics:true, swapHint:true, theme:"light" };
   let prefs = { ...defaultPrefs };
   function loadPrefs(){
     try { const raw = localStorage.getItem(PREFS_KEY); if (raw) prefs = { ...defaultPrefs, ...JSON.parse(raw) }; } catch(e){}
@@ -754,13 +1570,26 @@
       winner: null,
       stage: "start",
       startedAt: null,
+      // `active` survives navigation (unlike `stage`, which go() overwrites).
+      // Set true when a game starts, cleared on win or discard.
+      active: false,
     };
   }
 
   // ---------- persistence ----------
   function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e){} }
   function load() {
-    try { const raw = localStorage.getItem(STORE_KEY); return raw ? JSON.parse(raw) : null; } catch(e) { return null; }
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      // Backfill `active` for saves written before this field existed
+      if (s.active === undefined) {
+        const hasScore = s.score && (s.score.A + s.score.B > 0);
+        s.active = !s.winner && (s.stage === "game" || hasScore);
+      }
+      return s;
+    } catch(e) { return null; }
   }
   function clearStore(){ try { localStorage.removeItem(STORE_KEY); } catch(e){} }
 
@@ -931,6 +1760,7 @@
   }
   function goWin(){
     state.matchScore[state.winner] += 1;
+    state.active = false;
     recordPlayerStats();
     pushHistoryRecord();
     sfxWin();
@@ -1001,6 +1831,21 @@
     $("teamA-card").classList.toggle("serving", state.serving === "A");
     $("teamB-card").classList.toggle("serving", state.serving === "B");
 
+    // Game-point halo on the leader's score
+    const mpLeader = (() => {
+      const t = state.target, A = state.score.A, B = state.score.B;
+      const leader = A > B ? "A" : B > A ? "B" : null;
+      if (!leader) return null;
+      const lead = Math.abs(A - B);
+      const top = Math.max(A, B);
+      if (state.scoring === "sideout") {
+        return (top + 1 >= t && lead + 1 >= 2 && state.serving === leader) ? leader : null;
+      }
+      return (top + 1 >= t && lead + 1 >= 2) ? leader : null;
+    })();
+    $("teamA-card").classList.toggle("game-point", mpLeader === "A");
+    $("teamB-card").classList.toggle("game-point", mpLeader === "B");
+
     // guide
     let guide = "";
     if (state.mode === "singles") {
@@ -1016,7 +1861,7 @@
       }
     }
     const mp = matchPointInfo();
-    if (mp) guide += ` <span style="color:#facc15">⚡ ${mp}</span>`;
+    if (mp) guide += ` <span style="color:var(--ball);font-weight:700">— ${mp}</span>`;
     $("guide-text").innerHTML = guide;
   }
 
@@ -1067,9 +1912,9 @@
     if (!prefs.swapHint) return;
     if (!scoringTeamSwitchedSides) return;
     if (state.mode === "doubles") {
-      showToast(`${teamName(team)} — switch sides! 🔄`);
+      showToast(`${teamName(team)} — switch sides`);
     } else {
-      showToast(`${playerName(team, "p1")} — switch sides! 🔄`);
+      showToast(`${playerName(team, "p1")} — switch sides`);
     }
   }
   let toastTimer = null;
@@ -1118,7 +1963,7 @@
   function confettiBurst(){
     const root = $("confetti");
     root.innerHTML = "";
-    const colors = ["#facc15","#22d3ee","#a78bfa","#22c55e","#ef4444","#f59e0b","#06b6d4"];
+    const colors = ["#1B4F8C","#2E7D5B","#E26B2C","#F4D03F","#F8F5EE","#143E70","#1F5A41"];
     for (let i=0;i<80;i++){
       const s = document.createElement("span");
       s.style.left = Math.random()*100 + "vw";
@@ -1162,8 +2007,30 @@
     state.players.b1 = $("b1").value.trim();
     state.players.b2 = $("b2").value.trim();
     save();
+    setTargetStep(1);
     go("target");
   });
+
+  // Target wizard: two-step flow (scoring -> play-to)
+  function setTargetStep(n){
+    const screen = $("screen-target");
+    screen.dataset.step = String(n);
+    $("target-step-pill").textContent = n === 1 ? "Step 1 of 2 · Scoring" : "Step 2 of 2 · Play to";
+    document.querySelectorAll(".step-dot").forEach(d => {
+      d.classList.toggle("active", parseInt(d.dataset.dot, 10) === n);
+    });
+    $("btn-target-back").style.display  = n === 1 ? "none" : "";
+    $("btn-target-next").style.display  = n === 1 ? ""    : "none";
+    $("btn-start-game").style.display   = n === 1 ? "none" : "";
+  }
+  $("btn-target-next").addEventListener("click", () => setTargetStep(2));
+  $("btn-target-back").addEventListener("click", () => setTargetStep(1));
+
+  // Quick rules modal
+  $("btn-rules-help").addEventListener("click", () => {
+    $("rules-modal").classList.add("active");
+  });
+
 
   // target chips
   document.querySelectorAll("#target-chips .chip").forEach(c => {
@@ -1213,6 +2080,7 @@
     state.history = [];
     state.winner = null;
     state.startedAt = Date.now();
+    state.active = true;
   }
 
   $("btn-start-game").addEventListener("click", () => {
@@ -1230,12 +2098,12 @@
     $("coin-label-A").textContent = (teamName("A") || "TEAM A").toUpperCase();
     $("coin-label-B").textContent = (teamName("B") || "TEAM B").toUpperCase();
     $("coin-title").textContent = "Who serves first?";
-    $("coin-sub").textContent = "Tap the coin to flip it 🪙";
+    $("coin-sub").textContent = "Tap the coin to flip it";
     $("toss-result").classList.remove("show");
     $("toss-result").innerHTML = "&nbsp;";
     $("btn-toss").style.display = "";
     $("btn-toss").disabled = false;
-    $("btn-toss").textContent = "🪙 Toss the coin";
+    $("btn-toss").innerHTML = '<svg class="icon"><use href="#i-coin"/></svg> Toss the coin';
     $("btn-coin-play").style.display = "none";
     go("coin");
   }
@@ -1264,7 +2132,7 @@
       tossing = false;
       const name = teamName(winner);
       const r = $("toss-result");
-      r.innerHTML = `<span style="color:${winner==='A'?'var(--teamA)':'var(--teamB)'}">${name}</span> serves first! 🎯`;
+      r.innerHTML = `<span style="color:${winner==='A'?'var(--teamA)':'var(--teamB)'}">${name}</span> serves first`;
       r.classList.add("show");
       sfxWin();
       hapticPoint();
@@ -1410,11 +2278,43 @@
   function renderHistory(){
     const list = $("history-list");
     list.innerHTML = "";
+    const saved = load();
+    const hasActive = saved && saved.active && !saved.winner;
     const hist = loadHistory();
-    if (hist.length === 0) {
+
+    if (!hasActive && hist.length === 0) {
       list.innerHTML = `<div class="hist-empty">No games yet — finish one to see it here.</div>`;
       return;
     }
+
+    // Active in-progress game pinned at the top
+    if (hasActive) {
+      const { m, r, teamA, teamB } = activeGameSummary(saved);
+      const startedAt = saved.startedAt ? new Date(saved.startedAt) : null;
+      const dStr = startedAt
+        ? startedAt.toLocaleDateString(undefined, {month:"short", day:"numeric"}) + " · " +
+          startedAt.toLocaleTimeString(undefined, {hour:"numeric", minute:"2-digit"})
+        : "Started moments ago";
+      const row = document.createElement("div");
+      row.className = "hist-item hist-active";
+      row.innerHTML = `
+        <div style="flex:1;min-width:0">
+          <div class="hist-status"><span class="status-dot"></span>In progress</div>
+          <div style="font-weight:700">${escapeHtml(teamA)} <span style="color:var(--muted);font-weight:500">vs</span> ${escapeHtml(teamB)}</div>
+          <div class="meta">${m} · ${r} · to ${saved.target} · ${dStr}</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <div class="res">${saved.score.A}–${saved.score.B}</div>
+          <button class="btn primary" data-resume-active>Resume</button>
+        </div>
+      `;
+      row.querySelector("[data-resume-active]").addEventListener("click", () => {
+        $("history-modal").classList.remove("active");
+        resumeActiveGame();
+      });
+      list.appendChild(row);
+    }
+
     hist.forEach(rec => {
       const wTeam = rec.winner;
       const lTeam = wTeam === "A" ? "B" : "A";
@@ -1459,11 +2359,11 @@
     arr.forEach((s, i) => {
       const games = s.wins + s.losses;
       const pct = games ? Math.round(100 * s.wins / games) : 0;
-      const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : (i+1);
+      const isPodium = i < 3;
       const row = document.createElement("div");
-      row.className = "rank";
+      row.className = "rank" + (isPodium ? " rank-podium" : "");
       row.innerHTML = `
-        <div class="pos">${medal}</div>
+        <div class="pos">${i+1}</div>
         <div style="flex:1;min-width:0">
           <div class="pname">${escapeHtml(s.name)}</div>
           <div class="pmeta">${games} game${games===1?"":"s"} · ${pct}% win rate</div>
@@ -1477,10 +2377,10 @@
   // ---------- sharing ----------
   async function share(text){
     if (navigator.share) {
-      try { await navigator.share({ title: "🥒 Pickle My Ball", text }); return; }
+      try { await navigator.share({ title: "Pickle My Ball", text }); return; }
       catch(e){ /* user cancelled — fall through */ if (e && e.name === "AbortError") return; }
     }
-    try { await navigator.clipboard.writeText(text); showToast("Copied to clipboard! 📋"); }
+    try { await navigator.clipboard.writeText(text); showToast("Copied to clipboard"); }
     catch(e){ window.prompt("Copy this:", text); }
   }
   function shareResult(){
@@ -1488,7 +2388,7 @@
     const l = w === "A" ? "B" : "A";
     const ms = state.matchScore || { A:0, B:0 };
     const lines = [
-      `🥒 ${teamName(w)} beat ${teamName(l)} ${state.score[w]}–${state.score[l]} in pickleball! 🏆`,
+      `${teamName(w)} beat ${teamName(l)} ${state.score[w]}–${state.score[l]} in pickleball.`,
     ];
     if (ms.A + ms.B > 1) lines.push(`Match: ${teamName("A")} ${ms.A} – ${ms.B} ${teamName("B")}`);
     lines.push(`Play: ${SHARE_URL}`);
@@ -1498,23 +2398,22 @@
     const stats = loadStats();
     const arr = Object.values(stats).filter(s => (s.wins + s.losses) > 0)
       .sort((a,b) => (b.wins - a.wins) || (b.wins/(b.wins+b.losses) - a.wins/(a.wins+a.losses)));
-    if (arr.length === 0) { showToast("No stats yet 🤷"); return; }
+    if (arr.length === 0) { showToast("No stats yet"); return; }
     const top = arr.slice(0, 8);
     const total = arr.reduce((s,p) => s + p.wins + p.losses, 0) / 2; // each game logs 2-4 player rows; rough
-    const lines = ["🥒 Pickleball Leaderboard"];
+    const lines = ["Pickleball Leaderboard"];
     top.forEach((s, i) => {
       const games = s.wins + s.losses;
       const pct = Math.round(100 * s.wins / games);
-      const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `${i+1}.`;
-      lines.push(`${medal} ${s.name} — ${s.wins}W ${s.losses}L (${pct}%)`);
+      lines.push(`${i+1}. ${s.name} — ${s.wins}W ${s.losses}L (${pct}%)`);
     });
     lines.push(`Play: ${SHARE_URL}`);
     share(lines.join("\n"));
   }
   function shareHistory(){
     const hist = loadHistory();
-    if (hist.length === 0) { showToast("No games yet 🤷"); return; }
-    const lines = ["🥒 Recent pickleball games"];
+    if (hist.length === 0) { showToast("No games yet"); return; }
+    const lines = ["Recent pickleball games"];
     hist.slice(0, 8).forEach(rec => {
       const w = rec.winner, l = w === "A" ? "B" : "A";
       lines.push(`• ${teamNameFromRecord(rec, w)} def. ${teamNameFromRecord(rec, l)} ${rec.score[w]}–${rec.score[l]}`);
@@ -1526,7 +2425,7 @@
   // resume
   function refreshResume(){
     const saved = load();
-    if (saved && saved.stage === "game" && !saved.winner) {
+    if (saved && saved.active && !saved.winner) {
       $("resume-card").style.display = "block";
       const m = saved.mode === "singles" ? "Singles" : "Doubles";
       const r = saved.scoring === "rally" ? "Rally" : "Side-out";
@@ -1535,7 +2434,7 @@
       $("resume-card").style.display = "none";
     }
   }
-  $("btn-resume").addEventListener("click", () => {
+  function resumeActiveGame(){
     const saved = load(); if (!saved) return;
     state = saved;
     if (!state.matchScore) state.matchScore = { A:0, B:0 };
@@ -1544,9 +2443,51 @@
     $("b2").style.display = dbl ? "block" : "none";
     Object.entries(state.players).forEach(([k,v]) => { if ($(k)) $(k).value = v || ""; });
     render(); go("game");
-  });
-  $("btn-discard").addEventListener("click", () => {
+  }
+  function discardActiveGame(){
     clearStore(); state = initState(); refreshResume();
+  }
+  $("btn-resume").addEventListener("click", resumeActiveGame);
+  $("btn-discard").addEventListener("click", discardActiveGame);
+
+  // Boot-time resume prompt: pops up when reloading an unfinished game
+  function activeGameSummary(saved){
+    const m = saved.mode === "singles" ? "Singles" : "Doubles";
+    const r = saved.scoring === "rally" ? "Rally" : "Side-out";
+    const teamA = saved.mode === "singles"
+      ? (saved.players.a1 || "Team A")
+      : `${saved.players.a1 || "A1"} & ${saved.players.a2 || "A2"}`;
+    const teamB = saved.mode === "singles"
+      ? (saved.players.b1 || "Team B")
+      : `${saved.players.b1 || "B1"} & ${saved.players.b2 || "B2"}`;
+    return { m, r, teamA, teamB };
+  }
+  function maybePromptResume(){
+    const saved = load();
+    if (!saved) return;
+    if (!saved.active || saved.winner) return;
+    const { m, r, teamA, teamB } = activeGameSummary(saved);
+    $("resume-modal-info").innerHTML =
+      `${escapeHtml(teamA)} <b>${saved.score.A}</b> – <b>${saved.score.B}</b> ${escapeHtml(teamB)}<br>` +
+      `<span style="color:var(--muted);font-size:11px">${m} · ${r} · to ${saved.target}</span>`;
+    $("resume-modal").classList.add("active");
+  }
+  $("btn-modal-resume").addEventListener("click", () => {
+    $("resume-modal").classList.remove("active");
+    resumeActiveGame();
+  });
+  $("btn-modal-discard").addEventListener("click", () => {
+    if (!confirm("Discard the game in progress?")) return;
+    $("resume-modal").classList.remove("active");
+    discardActiveGame();
+  });
+
+  // Refresh / close warning while a game is in progress with real points on the board
+  window.addEventListener("beforeunload", (e) => {
+    if (!state || !state.active || state.winner) return;
+    e.preventDefault();
+    e.returnValue = ""; // legacy Chromium needs a non-null assignment
+    return "";
   });
 
   // ---------- boot ----------
@@ -1565,7 +2506,11 @@
       document.querySelectorAll("#scoring-chips .chip").forEach(x =>
         x.classList.toggle("active", x.dataset.val === state.scoring));
       render();
-      if (state.stage === "game" && !state.winner) { go("start"); refreshResume(); }
+      if (state.active && !state.winner) {
+        go("start"); refreshResume();
+        // Defer the modal slightly so it animates over the start screen
+        setTimeout(maybePromptResume, 60);
+      }
       else if (state.stage === "win" && state.winner) { renderWin(); go("win"); }
       else { go("start"); refreshResume(); }
     } else {
