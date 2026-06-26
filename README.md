@@ -7,6 +7,7 @@ A phone-first pickleball scoreboard with guided rules for beginners. One HTML fi
 ## Features
 
 - Singles (1v1) and Doubles (2v2)
+- Single-elimination Tournament mode (4/8/16 players, single game or best-of-3, manual or random seeding) with a visual bracket, auto-advancing winners, forfeit/withdraw, and a declared champion
 - Side-out scoring (traditional) or Rally scoring
 - Named-player serve coaching (who serves, from which side, what to call)
 - Server-swap "switch sides!" hint
