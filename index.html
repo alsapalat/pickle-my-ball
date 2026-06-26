@@ -2902,6 +2902,46 @@
     nextMatch[m.index % 2 === 0 ? "p1" : "p2"] = wEntrant;
   }
 
+  // Clear a match's own result/progress (keeps its entrants).
+  function resetMatchProgress(m){
+    m.winner = null;
+    m.scores = [];
+    m.gameWins = { p1: 0, p2: 0 };
+    m.started = false;
+    m.forfeit = false;
+  }
+
+  // Undo the advancement m fed forward: pull its old winner out of the next round and
+  // recursively unwind any progress that depended on it (so the bracket stays consistent).
+  function cascadeClearFrom(m){
+    const nextRound = m.round + 1;
+    if (nextRound >= tournament.rounds.length){
+      // m was the final — drop the recorded champion/runner-up.
+      tournament.champion = null;
+      tournament.runnerUp = null;
+      tournament.active = true;
+      return;
+    }
+    const nm = tournament.rounds[nextRound][Math.floor(m.index / 2)];
+    const slot = m.index % 2 === 0 ? "p1" : "p2";
+    if (nm.winner) cascadeClearFrom(nm); // unwind deeper first
+    resetMatchProgress(nm);
+    nm[slot] = null; // remove the entrant that came from m
+  }
+
+  // "Edit result": re-open a completed match, cascading the reset into later rounds.
+  function reopenMatch(id){
+    const m = findMatch(id);
+    if (!m || !m.winner) return;
+    cascadeClearFrom(m);
+    resetMatchProgress(m);
+    tournament.active = true;
+    updateStatuses(tournament);
+    saveTournament(); save();
+    renderBracket();
+    showToast(`Re-opened ${m.p1.name} vs ${m.p2.name} — replay to set the result`);
+  }
+
   // ---- setup screen ----
   function activeChipVal(containerId){
     const el = document.querySelector(`#${containerId} .chip.active`);
@@ -3173,6 +3213,21 @@
       tag.style.marginTop = "8px";
       tag.innerHTML = `Winner: <b>${escapeHtml(winName)}</b>${m.forfeit ? " (forfeit)" : ""}`;
       actions.appendChild(tag);
+
+      const edit = document.createElement("button");
+      edit.className = "btn ghost small";
+      edit.style.marginTop = "8px";
+      edit.innerHTML = `<svg class="icon"><use href="#i-undo"/></svg> Re-open &amp; edit result`;
+      edit.addEventListener("click", () => {
+        const downstream = m.round + 1 < tournament.rounds.length;
+        const warn = downstream
+          ? "Re-open this match? Later matches that depended on its winner will be reset too."
+          : "Re-open the final? The recorded champion will be cleared.";
+        if (!confirm(warn)) return;
+        closeModals();
+        reopenMatch(id);
+      });
+      actions.appendChild(edit);
     }
     const close = document.createElement("button");
     close.className = "btn primary"; close.textContent = "Close";
