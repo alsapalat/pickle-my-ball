@@ -1177,30 +1177,98 @@
     -webkit-overflow-scrolling: touch;
   }
   .bracket{
+    /* --bgap is BOTH the gap between rounds and the reach of the connector
+       lines, so the elbows always meet exactly regardless of size. */
+    --bgap: 30px;
+    --bline: var(--card-border);
     display: flex;
-    gap: 16px;
+    gap: var(--bgap);
     padding: 6px 2px 14px;
     min-width: min-content;
     align-items: stretch;
-    height: 100%;
+    min-height: 100%;
   }
   .bracket-round{
     display: flex;
     flex-direction: column;
-    justify-content: space-around;
-    gap: 10px;
-    min-width: 156px;
+    min-width: 150px;
   }
   .bracket-round h3{
     font-family: "Big Shoulders Display", sans-serif;
     font-size: 12px; font-weight: 700;
     letter-spacing: .12em; text-transform: uppercase;
     color: var(--muted);
-    margin: 0 0 2px;
+    margin: 0 0 6px;
     text-align: center;
     position: sticky; top: 0;
+    flex: 0 0 auto;
+    z-index: 2;
   }
+  /* Matches are evenly distributed and centered so each match in round N+1
+     sits exactly at the midpoint of its two feeders in round N. */
+  .bracket-round-body{
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .bmatch-wrap{
+    flex: 1 1 0;
+    min-height: 64px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+  }
+  /* ===== bracketry-style connector lines (pure CSS, animated draw-in) ===== */
+  /* outgoing elbow: horizontal stub from each match toward the next round */
+  .bracket-round:not(:last-child) .bmatch-wrap::after{
+    content: ""; position: absolute; z-index: 0;
+    top: 50%; right: calc(var(--bgap) / -2);
+    width: calc(var(--bgap) / 2); height: 2px;
+    background: var(--bline);
+    transform-origin: left center;
+    animation: lineGrowX .35s ease both;
+    animation-delay: calc(var(--round, 0) * .12s);
+  }
+  /* vertical segment joining each pair of feeders at their midpoint */
+  .bracket-round:not(:last-child) .bmatch-wrap::before{
+    content: ""; position: absolute; z-index: 0;
+    right: calc(var(--bgap) / -2);
+    width: 2px; height: 50%;
+    background: var(--bline);
+    animation: lineGrowY .35s ease both;
+    animation-delay: calc(var(--round, 0) * .12s + .08s);
+  }
+  .bracket-round:not(:last-child) .bmatch-wrap:nth-child(odd)::before{
+    top: 50%; transform-origin: top center;
+  }
+  .bracket-round:not(:last-child) .bmatch-wrap:nth-child(even)::before{
+    bottom: 50%; transform-origin: bottom center;
+  }
+  /* incoming stub: from the midpoint into matches of round 2 onward */
+  .bracket-round:not(:first-child) .bmatch-wrap > .bmatch::before{
+    content: ""; position: absolute; z-index: 0;
+    top: 50%; left: calc(var(--bgap) / -2);
+    width: calc(var(--bgap) / 2); height: 2px;
+    background: var(--bline);
+    transform-origin: right center;
+    animation: lineGrowX .35s ease both;
+    animation-delay: calc(var(--round, 0) * .12s);
+  }
+  /* trace the winner's path in green once a match is decided */
+  .bracket-round:not(:last-child) .bmatch-wrap.advanced::after,
+  .bracket-round:not(:last-child) .bmatch-wrap.advanced::before{
+    background: var(--court-green);
+  }
+  :root[data-theme="dark"] .bracket-round:not(:last-child) .bmatch-wrap.advanced::after,
+  :root[data-theme="dark"] .bracket-round:not(:last-child) .bmatch-wrap.advanced::before{
+    background: var(--ball);
+  }
+  @keyframes lineGrowX{ from{ transform: scaleX(0); } to{ transform: scaleX(1); } }
+  @keyframes lineGrowY{ from{ transform: scaleY(0); } to{ transform: scaleY(1); } }
   .bmatch{
+    position: relative; z-index: 1;
     background: var(--card-bg);
     border: 1px solid var(--card-border);
     border-radius: var(--r-card);
@@ -3009,10 +3077,14 @@
     t.rounds.forEach((rd, ri) => {
       const col = document.createElement("div");
       col.className = "bracket-round";
+      col.style.setProperty("--round", String(ri));
       const h = document.createElement("h3");
       h.textContent = roundTitle(ri, t.rounds.length);
       col.appendChild(h);
-      rd.forEach(m => col.appendChild(renderMatchCard(m)));
+      const body = document.createElement("div");
+      body.className = "bracket-round-body";
+      rd.forEach(m => body.appendChild(renderMatchCard(m)));
+      col.appendChild(body);
       root.appendChild(col);
     });
   }
@@ -3037,13 +3109,18 @@
   }
   function renderMatchCard(m){
     const st = matchStatus(m);
+    const wrap = document.createElement("div");
+    // `advanced` lights up this match's outgoing connector once it's decided,
+    // tracing the winner's path through the bracket.
+    wrap.className = "bmatch-wrap" + (st === "done" ? " advanced" : "");
     const card = document.createElement("div");
     card.className = `bmatch ${st}`;
     card.innerHTML = entrantRow(m, "p1") + `<div class="bvs"></div>` + entrantRow(m, "p2");
     if (st === "ready" || st === "inprogress" || st === "done"){
       card.addEventListener("click", () => openMatchModal(m.id));
     }
-    return card;
+    wrap.appendChild(card);
+    return wrap;
   }
 
   // ---- match action modal ----
