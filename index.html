@@ -1165,7 +1165,7 @@
   .start-actions{display:flex;gap:8px;margin-top:6px}
   .start-actions .btn{padding:11px;font-size:13px}
 
-  /* ===== Tournament mode tile ===== */
+  /* ===== VS Matches mode tile ===== */
   .mode:nth-child(3)::before{ background: var(--kitchen); }
   .mode:nth-child(3) .em svg{ stroke: var(--kitchen); }
   .mode:nth-child(3){ grid-column: 1 / -1; } /* full-width third tile on 2-col grids */
@@ -1421,9 +1421,9 @@
         <div>Doubles</div>
         <small>2 vs 2</small>
       </button>
-      <button class="mode" data-mode="tournament">
+      <button class="mode" data-mode="vsMatches">
         <div class="em"><svg viewBox="0 0 24 24"><use href="#i-bracket"/></svg></div>
-        <div>Tournament</div>
+        <div>VS Matches</div>
         <small>Single-elim · 4/8/16</small>
       </button>
     </div>
@@ -1607,14 +1607,14 @@
     </div>
   </section>
 
-  <!-- SCREEN: TOURNAMENT SETUP -->
+  <!-- SCREEN: VS MATCHES SETUP -->
   <section class="screen scroll" id="screen-tsetup">
     <div class="top">
       <button class="icon-btn" data-back="start" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button>
-      <div class="pill">Tournament Setup</div>
+      <div class="pill">VS Matches Setup</div>
       <div style="width:40px"></div>
     </div>
-    <h2 style="text-align:center">New Tournament</h2>
+    <h2 style="text-align:center">New VS Matches</h2>
 
     <div class="card">
       <div class="label">Bracket size</div>
@@ -1667,7 +1667,7 @@
   <section class="screen" id="screen-bracket">
     <div class="top">
       <button class="icon-btn" id="btn-bracket-back" aria-label="Back"><svg class="icon"><use href="#i-back"/></svg></button>
-      <div class="pill" id="bracket-pill">Tournament</div>
+      <div class="pill" id="bracket-pill">VS Matches</div>
       <button class="icon-btn" id="btn-bracket-menu" aria-label="Menu"><svg class="icon"><use href="#i-menu"/></svg></button>
     </div>
     <div class="champion-banner" id="champion-banner" style="display:none"></div>
@@ -1732,7 +1732,7 @@
   </div>
 </div>
 
-<!-- TOURNAMENT MATCH ACTION MODAL -->
+<!-- VS MATCHES MATCH ACTION MODAL -->
 <div class="modal" id="match-modal">
   <div class="panel">
     <h2 id="match-modal-title">Match</h2>
@@ -1741,12 +1741,12 @@
   </div>
 </div>
 
-<!-- TOURNAMENT MENU MODAL -->
-<div class="modal" id="tour-menu-modal">
+<!-- VS MATCHES MENU MODAL -->
+<div class="modal" id="vsmatches-menu-modal">
   <div class="panel">
-    <h2>Tournament</h2>
-    <button class="btn good" id="btn-tour-new" style="margin-top:8px"><svg class="icon"><use href="#i-bracket"/></svg> New tournament</button>
-    <button class="btn ghost" id="btn-tour-quit" style="margin-top:8px"><svg class="icon"><use href="#i-quit"/></svg> Back to start</button>
+    <h2>VS Matches</h2>
+    <button class="btn good" id="btn-vsmatches-new" style="margin-top:8px"><svg class="icon"><use href="#i-bracket"/></svg> New VS Matches</button>
+    <button class="btn ghost" id="btn-vsmatches-quit" style="margin-top:8px"><svg class="icon"><use href="#i-quit"/></svg> Back to start</button>
     <button class="btn primary" data-close-modal style="margin-top:8px">Continue</button>
   </div>
 </div>
@@ -1814,7 +1814,7 @@
   const PREFS_KEY = "pb_prefs_v1";
   const HIST_KEY  = "pb_history_v1";
   const STATS_KEY = "pb_player_stats_v1";
-  const TOUR_KEY  = "pb_tournament_v1";
+  const VSMATCHES_KEY  = "pb_vsmatches_v1";
   const SHARE_URL = "https://alsapalat.github.io/pickle-my-ball/";
   const $ = (id) => document.getElementById(id);
   const screens = {
@@ -1863,9 +1863,9 @@
       // `active` survives navigation (unlike `stage`, which go() overwrites).
       // Set true when a game starts, cleared on win or discard.
       active: false,
-      // Tournament context: { matchId } while a bracket match is being played
+      // VS Matches context: { matchId } while a bracket match is being played
       // on the scoreboard; null for casual games. Routes goWin() to advancement.
-      tour: null,
+      vsMatches: null,
     };
   }
 
@@ -2052,7 +2052,7 @@
     else if (B >= t && B - A >= 2) { state.winner = "B"; goWin(); }
   }
   function goWin(){
-    if (state.tour) { tournamentGameWon(); return; }
+    if (state.vsMatches) { vsMatchesGameWon(); return; }
     state.matchScore[state.winner] += 1;
     state.active = false;
     recordPlayerStats();
@@ -2285,8 +2285,8 @@
   // mode selection
   document.querySelectorAll(".mode").forEach(b => {
     b.addEventListener("click", () => {
-      if (b.dataset.mode === "tournament") { enterTournament(); return; }
-      state.tour = null;
+      if (b.dataset.mode === "vsMatches") { enterVsMatches(); return; }
+      state.vsMatches = null;
       state.mode = b.dataset.mode;
       const dbl = state.mode === "doubles";
       $("a2").style.display = dbl ? "block" : "none";
@@ -2377,7 +2377,7 @@
     state.winner = null;
     state.startedAt = Date.now();
     state.active = true;
-    state.tour = null; // casual game by default; tournament launcher re-sets this
+    state.vsMatches = null; // casual game by default; vsMatches launcher re-sets this
   }
 
   $("btn-start-game").addEventListener("click", () => {
@@ -2618,12 +2618,12 @@
                    date.toLocaleTimeString(undefined, {hour:"numeric", minute:"2-digit"});
       const row = document.createElement("div");
       row.className = "hist-item";
-      if (rec.type === "tournament") {
+      if (rec.type === "vsMatches") {
         const len = rec.matchLength === "bo3" ? "best of 3" : "single game";
         row.innerHTML = `
           <div>
             <div style="font-weight:800"><svg class="icon icon-sm" style="color:var(--kitchen)"><use href="#i-trophy"/></svg> ${escapeHtml(rec.champion)} <span style="color:var(--muted);font-weight:500">champion</span></div>
-            <div class="meta">Tournament · ${rec.size} players · to ${rec.target} · ${len} · ${dStr}</div>
+            <div class="meta">VS Matches · ${rec.size} players · to ${rec.target} · ${len} · ${dStr}</div>
           </div>
           <div class="res" style="font-size:12px;text-align:right">def.<br>${escapeHtml(rec.runnerUp || "—")}</div>
         `;
@@ -2724,8 +2724,8 @@
     if (hist.length === 0) { showToast("No games yet"); return; }
     const lines = ["Recent pickleball games"];
     hist.slice(0, 8).forEach(rec => {
-      if (rec.type === "tournament") {
-        lines.push(`• ${rec.champion} won the ${rec.size}-player tournament`);
+      if (rec.type === "vsMatches") {
+        lines.push(`• ${rec.champion} won the ${rec.size}-player VS Matches`);
         return;
       }
       const w = rec.winner, l = w === "A" ? "B" : "A";
@@ -2803,16 +2803,28 @@
     return "";
   });
 
-  // ================= TOURNAMENT =================
+  // ================= VS MATCHES =================
   // Single-elimination bracket of 4/8/16 entrants (powers of two — no byes).
   // Fully local: bracket + settings + results persist to localStorage and
   // auto-resume. Each matchup is played on the existing scoreboard; winners
   // auto-advance into the next round.
-  let tournament = null;
+  let vsMatches = null;
 
-  function loadTournament(){ try { return JSON.parse(localStorage.getItem(TOUR_KEY) || "null"); } catch(e){ return null; } }
-  function saveTournament(){ try { localStorage.setItem(TOUR_KEY, JSON.stringify(tournament)); } catch(e){} }
-  function clearTournament(){ try { localStorage.removeItem(TOUR_KEY); } catch(e){} tournament = null; }
+  // One-time migration: an in-progress bracket saved under the legacy
+  // "pb_tournament_v1" key is copied to VSMATCHES_KEY, then the old key is
+  // dropped — so renaming the storage key never loses a user's bracket.
+  function migrateLegacyVsMatches(){
+    try {
+      const legacy = localStorage.getItem("pb_tournament_v1");
+      if (legacy === null) return;
+      if (localStorage.getItem(VSMATCHES_KEY) === null) localStorage.setItem(VSMATCHES_KEY, legacy);
+      localStorage.removeItem("pb_tournament_v1");
+    } catch(e){}
+  }
+
+  function loadVsMatches(){ try { return JSON.parse(localStorage.getItem(VSMATCHES_KEY) || "null"); } catch(e){ return null; } }
+  function saveVsMatches(){ try { localStorage.setItem(VSMATCHES_KEY, JSON.stringify(vsMatches)); } catch(e){} }
+  function clearVsMatches(){ try { localStorage.removeItem(VSMATCHES_KEY); } catch(e){} vsMatches = null; }
 
   // Standard single-elimination seed order for slot positions (1-vs-N pairing
   // so the top seeds can only meet in later rounds). Returns seed numbers in
@@ -2856,11 +2868,11 @@
     t.rounds.forEach(rd => rd.forEach(m => { m.status = matchStatus(m); }));
   }
   function findMatch(id){
-    for (const rd of tournament.rounds) for (const m of rd) if (m.id === id) return m;
+    for (const rd of vsMatches.rounds) for (const m of rd) if (m.id === id) return m;
     return null;
   }
 
-  function buildTournament(size, names, target, matchLength, seeding){
+  function buildVsMatches(size, names, target, matchLength, seeding){
     const entrants = names.map((n, i) => ({ name: n, seed: i + 1 }));
     let slots;
     if (seeding === "random") {
@@ -2883,22 +2895,22 @@
       id: "t" + Date.now(), size, target, matchLength, seeding,
       rounds, champion: null, runnerUp: null, active: true, createdAt: Date.now(),
     };
-    tournament = t;
-    updateStatuses(tournament);
+    vsMatches = t;
+    updateStatuses(vsMatches);
     return t;
   }
 
   function advanceWinner(m){
     const wEntrant = m[m.winner];
     const nextRound = m.round + 1;
-    if (nextRound >= tournament.rounds.length){
+    if (nextRound >= vsMatches.rounds.length){
       // final completed
-      tournament.champion = wEntrant;
-      tournament.runnerUp = m[m.winner === "p1" ? "p2" : "p1"];
-      tournament.active = false;
+      vsMatches.champion = wEntrant;
+      vsMatches.runnerUp = m[m.winner === "p1" ? "p2" : "p1"];
+      vsMatches.active = false;
       return;
     }
-    const nextMatch = tournament.rounds[nextRound][Math.floor(m.index / 2)];
+    const nextMatch = vsMatches.rounds[nextRound][Math.floor(m.index / 2)];
     nextMatch[m.index % 2 === 0 ? "p1" : "p2"] = wEntrant;
   }
 
@@ -2922,7 +2934,7 @@
       wrap.appendChild(inp);
     }
   }
-  function openTournamentSetup(){
+  function openVsMatchesSetup(){
     // reset to defaults
     setActiveChip("tsize-chips", "4");
     setActiveChip("ttarget-chips", "11");
@@ -2937,13 +2949,13 @@
       c.classList.toggle("active", c.dataset.val === val));
   }
 
-  function enterTournament(){
-    if (tournament && !tournament.champion){
-      // Resume the unfinished tournament rather than discarding it silently.
-      updateStatuses(tournament);
+  function enterVsMatches(){
+    if (vsMatches && !vsMatches.champion){
+      // Resume the unfinished vsMatches rather than discarding it silently.
+      updateStatuses(vsMatches);
       renderBracket(); go("bracket"); return;
     }
-    openTournamentSetup();
+    openVsMatchesSetup();
   }
 
   // ---- launching / playing a match ----
@@ -2952,37 +2964,37 @@
     if (!m || matchStatus(m) === "pending" || matchStatus(m) === "done") return;
     state.mode = "singles";
     state.scoring = "sideout";
-    state.target = tournament.target;
+    state.target = vsMatches.target;
     state.players = { a1: m.p1.name, a2: "", b1: m.p2.name, b2: "" };
     state.matchScore = { A: 0, B: 0 };
     resetForNewGame(Math.random() < 0.5 ? "A" : "B");
-    state.tour = { matchId: id };
+    state.vsMatches = { matchId: id };
     m.started = true; m.status = "inprogress";
-    saveTournament(); save();
+    saveVsMatches(); save();
     render(); go("game");
   }
 
-  // Called from goWin() when a tournament match game finishes.
-  function tournamentGameWon(){
-    const m = findMatch(state.tour.matchId);
-    if (!m){ state.tour = null; state.active = false; go("bracket"); return; }
+  // Called from goWin() when a vsMatches match game finishes.
+  function vsMatchesGameWon(){
+    const m = findMatch(state.vsMatches.matchId);
+    if (!m){ state.vsMatches = null; state.active = false; go("bracket"); return; }
     const winSlot = state.winner === "A" ? "p1" : "p2";
     m.scores.push({ p1: state.score.A, p2: state.score.B });
     m.gameWins[winSlot] += 1;
     m.started = true;
-    const need = tournament.matchLength === "bo3" ? 2 : 1;
+    const need = vsMatches.matchLength === "bo3" ? 2 : 1;
     sfxWin(); hapticWin();
     if (m.gameWins[winSlot] >= need){
       finalizeMatch(m, winSlot);
     } else {
       // best-of-3 continues — start the next game, loser serves first
-      saveTournament();
+      saveVsMatches();
       const serving = state.winner === "A" ? "B" : "A";
       const nextGame = m.scores.length + 1;
       const serveName = serving === "A" ? m.p1.name : m.p2.name;
       state.winner = null;
       resetForNewGame(serving);
-      state.tour = { matchId: m.id };
+      state.vsMatches = { matchId: m.id };
       save(); render();
       showToast(`Game ${nextGame} — ${serveName} serves`);
       go("game");
@@ -2992,14 +3004,14 @@
   function finalizeMatch(m, winSlot){
     m.winner = winSlot;
     m.status = "done";
-    state.tour = null;
+    state.vsMatches = null;
     state.active = false;
     state.winner = null;
     advanceWinner(m);
-    updateStatuses(tournament);
-    saveTournament(); save();
-    if (tournament.champion){
-      recordTournamentHistory();
+    updateStatuses(vsMatches);
+    saveVsMatches(); save();
+    if (vsMatches.champion){
+      recordVsMatchesHistory();
       renderBracket(); go("bracket");
       celebrateChampion();
     } else {
@@ -3019,20 +3031,20 @@
 
   function celebrateChampion(){
     sfxWin(); hapticWin(); confettiBurst();
-    showToast(`${tournament.champion.name} — champion!`);
+    showToast(`${vsMatches.champion.name} — champion!`);
   }
 
-  function recordTournamentHistory(){
+  function recordVsMatchesHistory(){
     const rec = {
-      type: "tournament",
-      size: tournament.size,
-      target: tournament.target,
-      matchLength: tournament.matchLength,
-      champion: tournament.champion ? tournament.champion.name : "",
-      runnerUp: tournament.runnerUp ? tournament.runnerUp.name : "",
-      seeding: tournament.seeding,
+      type: "vsMatches",
+      size: vsMatches.size,
+      target: vsMatches.target,
+      matchLength: vsMatches.matchLength,
+      champion: vsMatches.champion ? vsMatches.champion.name : "",
+      runnerUp: vsMatches.runnerUp ? vsMatches.runnerUp.name : "",
+      seeding: vsMatches.seeding,
       // Compact snapshot of the final bracket (names, winner, per-game scores).
-      bracket: tournament.rounds.map(rd => rd.map(m => ({
+      bracket: vsMatches.rounds.map(rd => rd.map(m => ({
         p1: m.p1 ? m.p1.name : null,
         p2: m.p2 ? m.p2.name : null,
         winner: m.winner,
@@ -3055,9 +3067,9 @@
     return `Round ${roundIdx + 1}`;
   }
   function renderBracket(){
-    if (!tournament) return;
-    const t = tournament;
-    $("bracket-pill").textContent = `Tournament · ${t.size} · to ${t.target}`;
+    if (!vsMatches) return;
+    const t = vsMatches;
+    $("bracket-pill").textContent = `VS Matches · ${t.size} · to ${t.target}`;
 
     const banner = $("champion-banner");
     if (t.champion){
@@ -3066,8 +3078,8 @@
         `<div class="champ-trophy"><svg viewBox="0 0 24 24"><use href="#i-trophy"/></svg></div>` +
         `<div><div class="champ-label">Champion</div>` +
         `<div class="champ-name">${escapeHtml(t.champion.name)}</div></div>` +
-        `<button class="btn good small" id="btn-tour-new-inline">New tournament</button>`;
-      banner.querySelector("#btn-tour-new-inline").addEventListener("click", newTournamentFlow);
+        `<button class="btn good small" id="btn-vsmatches-new-inline">New VS Matches</button>`;
+      banner.querySelector("#btn-vsmatches-new-inline").addEventListener("click", newVsMatchesFlow);
     } else {
       banner.style.display = "none";
     }
@@ -3094,7 +3106,7 @@
     const isLose = m.winner && m.winner !== slot;
     let scoreTxt = "";
     if (m.scores.length){
-      if (tournament.matchLength === "bo3"){
+      if (vsMatches.matchLength === "bo3"){
         scoreTxt = m.gameWins[slot];
       } else {
         scoreTxt = m.scores[0][slot];
@@ -3183,12 +3195,12 @@
   }
   function closeModals(){ document.querySelectorAll(".modal").forEach(m => m.classList.remove("active")); }
 
-  function newTournamentFlow(){
-    if (tournament && !tournament.champion){
-      if (!confirm("Discard the tournament in progress and start a new one?")) return;
+  function newVsMatchesFlow(){
+    if (vsMatches && !vsMatches.champion){
+      if (!confirm("Discard the VS Matches in progress and start a new one?")) return;
     }
-    clearTournament();
-    openTournamentSetup();
+    clearVsMatches();
+    openVsMatchesSetup();
   }
 
   // ---- setup wiring ----
@@ -3220,21 +3232,22 @@
       if (empty) empty.focus();
       return;
     }
-    buildTournament(size, names, target, matchLength, seeding);
-    state.active = false; state.tour = null; // drop any stale casual game flag
-    saveTournament();
+    buildVsMatches(size, names, target, matchLength, seeding);
+    state.active = false; state.vsMatches = null; // drop any stale casual game flag
+    saveVsMatches();
     renderBracket(); go("bracket");
   });
 
   $("btn-bracket-back").addEventListener("click", () => { go("start"); refreshResume(); });
-  $("btn-bracket-menu").addEventListener("click", () => $("tour-menu-modal").classList.add("active"));
-  $("btn-tour-new").addEventListener("click", () => { closeModals(); newTournamentFlow(); });
-  $("btn-tour-quit").addEventListener("click", () => { closeModals(); go("start"); refreshResume(); });
+  $("btn-bracket-menu").addEventListener("click", () => $("vsmatches-menu-modal").classList.add("active"));
+  $("btn-vsmatches-new").addEventListener("click", () => { closeModals(); newVsMatchesFlow(); });
+  $("btn-vsmatches-quit").addEventListener("click", () => { closeModals(); go("start"); refreshResume(); });
 
   // ---------- boot ----------
   function boot() {
     loadPrefs(); applyTheme();
-    tournament = loadTournament();
+    migrateLegacyVsMatches();
+    vsMatches = loadVsMatches();
     const saved = load();
     if (saved) {
       state = saved;
@@ -3248,13 +3261,13 @@
       document.querySelectorAll("#scoring-chips .chip").forEach(x =>
         x.classList.toggle("active", x.dataset.val === state.scoring));
       render();
-      // A tournament match left mid-game resumes straight onto the scoreboard.
-      if (state.tour && state.active && !state.winner && tournament && !tournament.champion) {
+      // A vsMatches match left mid-game resumes straight onto the scoreboard.
+      if (state.vsMatches && state.active && !state.winner && vsMatches && !vsMatches.champion) {
         go("game");
       }
-      // An unfinished tournament auto-resumes to its bracket view.
-      else if (tournament && !tournament.champion) {
-        updateStatuses(tournament); renderBracket(); go("bracket");
+      // An unfinished vsMatches auto-resumes to its bracket view.
+      else if (vsMatches && !vsMatches.champion) {
+        updateStatuses(vsMatches); renderBracket(); go("bracket");
       }
       else if (state.active && !state.winner) {
         go("start"); refreshResume();
@@ -3265,8 +3278,8 @@
       else { go("start"); refreshResume(); }
     } else {
       state = initState();
-      if (tournament && !tournament.champion) {
-        updateStatuses(tournament); renderBracket(); go("bracket");
+      if (vsMatches && !vsMatches.champion) {
+        updateStatuses(vsMatches); renderBracket(); go("bracket");
       } else {
         go("start");
       }
